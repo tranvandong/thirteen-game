@@ -9,17 +9,14 @@ import { sessions } from "~/db/schema/sessions";
 import { eq } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
 import {
   CheckCircle2,
-  Gamepad2,
   Spade,
   Users,
   Clock,
   XCircle,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFingerprint } from "~/helpers/fingerprint.helper";
 import {
   joinSessionDirect,
@@ -128,7 +125,9 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
   const { sessionId: sessionCode } = useParams();
   const navigate = useNavigate();
 
-  const [displayName, setDisplayName] = useState("");
+  // Tên mặc định dùng khi bỏ qua bước nhập tên (link / mã phòng / quét QR)
+  const ANONYMOUS_DISPLAY_NAME = "Người ẩn danh";
+
   const [status, setStatus] = useState<JoinStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -152,31 +151,26 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
     };
   }, [sessionCode, sessionDbId, navigate]);
 
-  const reset = () => {
-    setStatus("idle");
-    setError(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = displayName.trim();
-    if (!name) {
-      setError("Vui lòng nhập tên hiển thị");
-      return;
-    }
-    if (name.length > 100) {
-      setError("Tên tối đa 100 ký tự");
-      return;
-    }
-
-    setError(null);
-    setStatus("joining");
-
+  // ── Tự động tham gia phòng với tên mặc định (không cần nhập tên) ──
+  const joinAnonymously = useCallback(async () => {
     try {
       const fp = await getOrCreateFingerprint();
+      if (!fp) {
+        setStatus("error");
+        setError("Không thể tạo nhận diện thiết bị. Vui lòng thử lại.");
+        return;
+      }
+
+      setStatus("joining");
+      setError(null);
 
       const emit = () =>
-        joinSessionDirect(codeRef.current, name, fp, detectPlatform());
+        joinSessionDirect(
+          codeRef.current,
+          ANONYMOUS_DISPLAY_NAME,
+          fp,
+          detectPlatform(),
+        );
 
       const socket = getSocket();
       if (socket.connected) {
@@ -186,7 +180,9 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
         const failTimer = setTimeout(() => {
           if (statusRef.current === "joining") {
             setStatus("error");
-            setError("Không thể kết nối tới máy chủ realtime. Thử lại.");
+            setError(
+              "Không thể kết nối tới máy chủ realtime. Thử lại.",
+            );
           }
         }, 6000);
         socket.once("connect", () => {
@@ -203,9 +199,17 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
       setStatus("error");
       setError("Không thể tạo nhận diện thiết bị. Vui lòng thử lại.");
     }
-  };
+  }, [sessionCode, sessionDbId]);
 
-  const busy = status === "joining" || status === "success";
+  // Tự động tham gia khi vào trang qua link, nhập mã hoặc quét QR
+  useEffect(() => {
+    joinAnonymously();
+  }, [joinAnonymously]);
+
+  const reset = () => {
+    setStatus("idle");
+    setError(null);
+  };
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-background px-4 py-6 sm:px-6">
@@ -235,8 +239,7 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
           </h1>
 
           <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground sm:text-base">
-            Nhập tên hiển thị là bạn có thể vào bàn chơi ngay, không cần chờ
-            phê duyệt.
+            Bạn sẽ vào bàn chơi ngay với tên mặc định, không cần nhập tên.
           </p>
         </section>
 
@@ -266,56 +269,29 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
           </CardHeader>
 
           <CardContent>
-            {status === "idle" || status === "error" ? (
-              <>
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-2">
-                    <Label
-                      htmlFor="displayName"
-                      className="text-xs font-black uppercase tracking-wide text-muted-foreground"
-                    >
-                      Tên hiển thị
-                    </Label>
-
-                    <div className="relative">
-                      <Input
-                        id="displayName"
-                        name="displayName"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="Ví dụ: Hùng"
-                        maxLength={100}
-                        autoFocus
-                        autoComplete="off"
-                        disabled={busy}
-                        className="h-13 rounded-2xl bg-background pr-11 text-base font-semibold shadow-sm"
-                      />
-                      <Gamepad2 className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground/50" />
-                    </div>
-
-                    {error && (
-                      <p className="flex items-center gap-1 text-xs text-destructive">
-                        <XCircle className="size-3.5" />
-                        {error}
-                      </p>
-                    )}
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="h-13 rounded-2xl text-base font-black shadow-xl shadow-primary/20"
-                    size="lg"
-                    disabled={busy}
-                  >
-                    <CheckCircle2 className="size-4" />
-                    Tham gia phòng
-                  </Button>
-                </form>
-
-                <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">
-                  Chỉ cần nhập tên, bạn sẽ vào phòng chơi ngay lập tức.
-                </p>
-              </>
+            {status === "error" ? (
+              <div className="flex flex-col items-center gap-4 py-4 text-center">
+                <div className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
+                  <XCircle className="size-7" />
+                </div>
+                <div>
+                  <p className="text-base font-black text-foreground">
+                    Tham gia thất bại
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    joinAnonymously();
+                  }}
+                  className="h-13 rounded-2xl text-base font-black shadow-xl shadow-primary/20"
+                >
+                  <CheckCircle2 className="size-4" />
+                  Tham gia lại
+                </Button>
+              </div>
             ) : (
               <div className="flex flex-col items-center gap-4 py-4 text-center">
                 {status === "joining" ? (
@@ -325,20 +301,12 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
                     </div>
                     <div>
                       <p className="text-base font-black text-foreground">
-                        Đang tham gia…
+                        Đang đưa bạn vào phòng…
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Vui lòng chờ trong giây lát…
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={reset}
-                      className="text-xs"
-                    >
-                      Hủy
-                    </Button>
                   </>
                 ) : (
                   <>

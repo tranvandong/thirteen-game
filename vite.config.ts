@@ -8,7 +8,6 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   server: {
-    allowedHosts: ["dumpiest-raymon-prenarial.ngrok-free.dev"],
     proxy: {
       "/socket.io": {
         target: "http://localhost:3000", // port backend của bạn
