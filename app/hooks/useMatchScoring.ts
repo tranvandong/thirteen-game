@@ -885,10 +885,10 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
   const scoreFmt = (v: number) => (v > 0 ? `+${v}` : `${v}`);
   const scoreBoxClass = (v: number) =>
     v > 0
-      ? "border-chart-2/25 bg-chart-2/10 text-chart-2"
+      ? "border-emerald-300/30 bg-emerald-400/15 text-emerald-200"
       : v < 0
-        ? "border-destructive/25 bg-destructive/10 text-destructive"
-        : "border-border bg-muted/35 text-muted-foreground";
+        ? "border-red-400/30 bg-red-500/15 text-red-300"
+        : "border-white/15 bg-white/[0.07] text-white/60";
 
   const getRowMeta = (playerId: string, rankIndex: number) => {
     if (activeNhot) {

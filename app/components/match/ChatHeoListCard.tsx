@@ -141,7 +141,7 @@ export function ChatHeoListCard({
             variant="outline"
             size="sm"
             className="relative z-10 h-9 gap-1 border-white/20 bg-white/10 font-black text-white hover:bg-white/20 hover:text-white"
-            onClick={() => setShowChatHeoForm((v) => !v)}
+            onClick={() => setShowChatHeoForm(!showChatHeoForm)}
           >
             <Plus className="size-3.5" />
             Thêm

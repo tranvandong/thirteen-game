@@ -417,14 +417,14 @@ export function CircularTable3({
                   <div className="flex flex-col items-center gap-0.5">
                     {isFixed ? (
                       <span
-                        className={`flex size-5 items-center justify-center rounded-full text-white ${
+                        className={`flex size-5 items-center justify-center rounded-full text-white ring-1 ring-white/30 ${
                           playerId === nhotterId
-                            ? "bg-amber-500"
+                            ? "bg-amber-500 shadow-md shadow-amber-500/40"
                             : nhotVictimIds.includes(playerId)
-                              ? "bg-destructive"
+                              ? "bg-red-500"
                               : denForIds.includes(playerId)
-                                ? "bg-muted-foreground"
-                                : "bg-white/20"
+                                ? "bg-white/30"
+                                : "bg-white/15"
                         }`}
                       >
                         {playerId === nhotterId ? (

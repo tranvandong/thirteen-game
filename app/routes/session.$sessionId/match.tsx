@@ -384,7 +384,7 @@ export default function MatchPage() {
                     key={player.playerId}
                     className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors ${m.scoreBoxClass(score)}`}
                   >
-                    <span className="text-xs tracking-wider font-black uppercase opacity-70 text-card-foreground">
+                    <span className="text-xs tracking-wider font-black uppercase text-white/85">
                       {m.pShort(player.playerId)}
                     </span>
                     <span className="text-xl font-black tabular-nums">
@@ -422,17 +422,13 @@ export default function MatchPage() {
               disabledSaveButton={m.disabledSaveButton}
               isLoading={m.isSaving}
             />
-          </div>
-        </section>
 
-        {!showDraggableBubble && (
-          <div className="my-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between relative z-0">
-            <div className="flex items-center justify-center gap-2 w-full">
-              <div className="flex gap-4">
+            {!showDraggableBubble && (
+              <div className="mx-1 mb-2 mt-4 grid grid-cols-2 gap-2.5">
                 <Button
                   variant="outline"
                   size="lg"
-                  className="h-10 gap-2 border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
+                  className="h-11 gap-2 rounded-2xl border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
                   onClick={() => m.setExpandBonus(true)}
                 >
                   <Plus className="size-4" />
@@ -441,7 +437,7 @@ export default function MatchPage() {
                 <Button
                   variant="outline"
                   size="lg"
-                  className="h-10 gap-2 border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
+                  className="h-11 gap-2 rounded-2xl border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
                   onClick={() => {
                     m.setShowChatHeo(true);
                     m.setShowChatHeoForm(true);
@@ -451,9 +447,9 @@ export default function MatchPage() {
                   Chặt heo
                 </Button>
               </div>
-            </div>
+            )}
           </div>
-        )}
+        </section>
 
         {/* ── Nhốt bài (kết quả) ─────────────────────────── */}
         {m.expandBonus && (
@@ -556,16 +552,20 @@ export default function MatchPage() {
         open={m.confirmDeleteOpen}
         onOpenChange={m.setConfirmDeleteOpen}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle>Xóa dữ liệu ván trước?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-white">
+              Xóa dữ liệu ván trước?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-white/65">
               Hành động này không thể hoàn tác. <br></br> Điểm số của ván trước
               sẽ bị xóa vĩnh viễn.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white">
+              Hủy
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 m.deleteRound(m.currentRoundId!);

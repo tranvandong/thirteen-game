@@ -27,42 +27,9 @@ import { cn } from "~/lib/utils";
  *
  * Phần kết quả sau khi đã "Chốt nhốt" (khối tóm tắt hiển thị
  * điểm nhận/mất, nút "Chọn lại"...) KHÔNG nằm trong component
- * này — vẫn giữ nguyên trong match.tsx như code gốc (đoạn
- * `confirmNhot && nhotList.map(...)`).
+ * này — vẫn giữ nguyên trong match.tsx như code gốc.
  *
- * Phần "Đền bài" vẫn lồng bên trong dialog này (không tách dialog
- * riêng), đúng như yêu cầu trước đó.
- *
- * Gợi ý luồng dùng trong match.tsx (KHÔNG bắt buộc áp dụng ngay):
- *
- *   {/* phần đã confirm — giữ nguyên trong match.tsx * /}
- *   {confirmNhot && nhotList.length > 0 && nhotList.map((n) => ( ... ))}
- *
- *   {!confirmNhot && (
- *     <Button onClick={() => setExpandBonus(true)}>Nhốt bài</Button>
- *   )}
- *
- *   <NhotBaiDialog
- *     open={expandBonus && !confirmNhot}
- *     onOpenChange={(o) => (o ? setExpandBonus(true) : closeNhotBai())}
- *     players={players}
- *     nhotForm={nhotForm}
- *     setNhotForm={setNhotForm}
- *     nhotFormVictimIds={nhotFormVictimIds}
- *     showDenBai={showDenBai}
- *     setShowDenBai={setShowDenBai}
- *     dennerId={dennerId}
- *     setDennerId={setDennerId}
- *     denForIds={denForIds}
- *     setDenForIds={setDenForIds}
- *     dennerCandidates={dennerCandidates}
- *     denForCandidates={denForCandidates}
- *     toggleNhotVictim={toggleNhotVictim}
- *     updateVictimHeo={updateVictimHeo}
- *     addNhot={addNhot}
- *     removeNhot={removeNhot}
- *     pShort={pShort}
- *   />
+ * Phần "Đền bài" vẫn lồng bên trong dialog này (không tách dialog riêng).
  */
 
 export interface NhotBaiPlayer {
@@ -124,16 +91,16 @@ export function NhotBaiDialog({
 }: NhotBaiDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col h-[85vh] gap-0 rounded-[2rem] p-0 sm:max-w-md">
+      <DialogContent className="flex h-[85vh] flex-col gap-0 rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
         <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-4 py-4 text-left">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-chart-3/10 text-chart-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
             <Lock className="size-5" />
           </div>
           <div>
-            <DialogTitle className="text-sm font-black text-foreground">
+            <DialogTitle className="text-sm font-black text-white">
               Nhốt Bài
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
+            <DialogDescription className="text-xs text-white/55">
               Thiết lập người nhốt, bị nhốt và đền bài
             </DialogDescription>
           </div>
@@ -141,8 +108,8 @@ export function NhotBaiDialog({
 
         <div className="flex-1 overflow-y-auto px-4">
           <div>
-            <p className="text-xs flex items-end gap-2 font-bold uppercase tracking-wide text-muted-foreground">
-              <UserLock className="size-6 text-chart-1" /> Người nhốt
+            <p className="text-xs flex items-end gap-2 font-bold uppercase tracking-wide text-white/60">
+              <UserLock className="size-6 text-amber-300" /> Người nhốt
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {players.map((p) => (
@@ -157,8 +124,8 @@ export function NhotBaiDialog({
                   }
                   className={`relative z-10 uppercase flex gap-0.5 tracking-wider rounded-2xl border px-3 py-2 font-black transition-colors duration-300 ${
                     nhotForm.nhotterId === p.id
-                      ? "border border-primary bg-chart-1/10 text-chart-1"
-                      : "border-border bg-background/10 hover:border-primary/40 text-chart-1/70"
+                      ? "border-amber-300/60 bg-amber-400/20 text-amber-200"
+                      : "border-white/20 bg-white/10 text-white/70 hover:border-amber-300/40 hover:text-amber-200"
                   }`}
                 >
                   {nhotForm.nhotterId === p.id && <Check size={18} />}
@@ -169,8 +136,8 @@ export function NhotBaiDialog({
           </div>
 
           <div>
-            <p className="mt-4 text-xs flex items-end gap-2 font-bold uppercase tracking-wide text-muted-foreground">
-              <UserRoundX className="size-6 text-destructive" /> Người bị nhốt
+            <p className="mt-4 text-xs flex items-end gap-2 font-bold uppercase tracking-wide text-white/60">
+              <UserRoundX className="size-6 text-red-400" /> Người bị nhốt
             </p>
             <div className="mt-2 flex flex-col gap-1">
               {players
@@ -187,15 +154,16 @@ export function NhotBaiDialog({
                   return (
                     <div
                       key={p.id}
-                      className={`flex items-center justify-between gap-1 rounded-2xl border px-3 py-2 h-14  transition-colors duration-300 ${
+                      className={`flex h-14 items-center justify-between gap-1 rounded-2xl border px-3 py-2 transition-colors duration-300 ${
                         isVictim
-                          ? "border-destructive/25 bg-destructive/5"
-                          : "border-border bg-background"
+                          ? "border-red-400/30 bg-red-500/10"
+                          : "border-white/15 bg-white/[0.05]"
                       }`}
                     >
                       <div
-                        className={cn(`flex gap-0.5 relative z-10 uppercase tracking-wider flex-1 font-black`,
-                          isVictim ? "text-destructive" : "text-destructive/70",
+                        className={cn(
+                          `relative z-10 flex flex-1 gap-0.5 uppercase tracking-wider font-black`,
+                          isVictim ? "text-red-300" : "text-white/55",
                         )}
                         onClick={() => toggleNhotVictim(p.id)}
                       >
@@ -213,12 +181,11 @@ export function NhotBaiDialog({
                               className="flex items-center gap-0.5 text-base"
                             >
                               <span
-                                // className={`rounded-full p-1 font-black ${
-                                //   t === "den" ? "bg-black" : "bg-red-500"
-                                // }`}
                                 className={cn(
                                   "rounded-full p-1 font-black",
-                                  t === "den" ? "bg-black" : "bg-red-500",
+                                  t === "den"
+                                    ? "bg-neutral-200 text-neutral-900"
+                                    : "bg-red-500 text-white",
                                   Boolean(vicTimHeoCount?.[t]) ? "" : "opacity-50",
                                 )}
                               >
@@ -226,17 +193,17 @@ export function NhotBaiDialog({
                               </span>
                               <button
                                 onClick={() => updateVictimHeo(p.id, t, -1)}
-                                className="relative z-10 size-7 rounded-full bg-muted/70 font-black"
+                                className="relative z-10 size-7 rounded-full bg-white/10 font-black text-white transition hover:bg-white/20"
                                 disabled={!Boolean(vicTimHeoCount?.[t])}
                               >
                                 −
                               </button>
-                              <span className="w-4 text-center font-black">
+                              <span className="w-4 text-center font-black text-white">
                                 {vicTimHeoCount?.[t] ?? 0}
                               </span>
                               <button
                                 onClick={() => updateVictimHeo(p.id, t, 1)}
-                                className="relative z-10 size-7 rounded-full bg-muted/70 font-black"
+                                className="relative z-10 size-7 rounded-full bg-white/10 font-black text-white transition hover:bg-white/20"
                               >
                                 +
                               </button>
@@ -252,10 +219,10 @@ export function NhotBaiDialog({
 
           {/* ── Đền bài: lồng bên trong dialog Nhốt Bài, không tách riêng ── */}
           {showDenBai && (
-            <div className="mt-4 rounded-3xl border border-chart-3/20 bg-chart-3/10 p-4">
+            <div className="mt-4 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-wide text-white/60">
                     Người đền bài
                   </p>
                   <Button
@@ -266,7 +233,7 @@ export function NhotBaiDialog({
                       setDennerId(null);
                       setDenForIds([]);
                     }}
-                    className="relative z-10 h-9 gap-1.5 text-xs font-bold sm:h-10"
+                    className="relative z-10 h-9 gap-1.5 text-xs font-bold text-white/70 hover:bg-white/10 hover:text-white sm:h-10"
                     type="button"
                   >
                     <X className="size-5" />
@@ -286,8 +253,8 @@ export function NhotBaiDialog({
                         }}
                         className={`relative z-10 uppercase tracking-wider rounded-2xl border px-3 py-2 font-black transition-colors ${
                           selected
-                            ? "border-destructive bg-destructive/10 text-destructive"
-                            : "border-border bg-background text-foreground hover:border-destructive/30"
+                            ? "border-red-400/60 bg-red-500/20 text-red-300"
+                            : "border-white/20 bg-white/10 text-white/80 hover:border-red-400/40 hover:text-red-300"
                         }`}
                       >
                         {pShort(pid)}
@@ -300,7 +267,7 @@ export function NhotBaiDialog({
               {dennerId && denForCandidates.length > 0 && (
                 <div className="mt-4">
                   <div className="flex items-center justify-between gap-1">
-                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-xs font-bold uppercase tracking-wide text-white/60">
                       Người được đền
                     </p>
                   </div>
@@ -319,8 +286,8 @@ export function NhotBaiDialog({
                           }
                           className={`relative z-10 uppercase tracking-wider rounded-2xl border px-3 py-2 font-black transition-colors ${
                             selected
-                              ? "border-chart-1 bg-chart-1/20 text-chart-1"
-                              : "border-border bg-background text-foreground hover:border-chart-1/30"
+                              ? "border-amber-300/60 bg-amber-400/20 text-amber-200"
+                              : "border-white/20 bg-white/10 text-white/80 hover:border-amber-300/40 hover:text-amber-200"
                           }`}
                         >
                           {pShort(pid)}
@@ -340,7 +307,7 @@ export function NhotBaiDialog({
             <Button
               variant="outline"
               size="sm"
-              className="relative z-10 mt-2 h-10 w-full font-black"
+              className="relative z-10 mt-2 h-10 w-full border-amber-300/40 bg-amber-400/10 font-black text-amber-300 hover:bg-amber-400/20 hover:text-amber-200"
               onClick={() => setShowDenBai(true)}
             >
               <Plus className="size-3.5" />
@@ -351,7 +318,7 @@ export function NhotBaiDialog({
           <div className="relative z-20 mt-2 grid grid-cols-[8fr_2fr] gap-2 pt-1">
             <Button
               size="sm"
-              className="relative z-10 h-10 font-black"
+              className="relative z-10 h-10 border-2 border-emerald-300/40 bg-gradient-to-b from-emerald-500 to-emerald-700 font-black text-white shadow-lg hover:from-emerald-400 hover:to-emerald-600"
               onClick={addNhot}
               disabled={!nhotForm.nhotterId || nhotForm.victims.length === 0}
             >
@@ -360,7 +327,7 @@ export function NhotBaiDialog({
             <Button
               size="sm"
               variant="ghost"
-              className="relative z-10 h-10 font-black"
+              className="relative z-10 h-10 font-black text-white/70 hover:bg-white/10 hover:text-white"
               onClick={() => removeNhot()}
             >
               Hủy

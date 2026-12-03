@@ -253,18 +253,18 @@ export function DraggableActionBubble({
           <Button
             variant="outline"
             size="icon"
-            className="h-12 w-12 rounded-full border-border/70 bg-card/95 shadow-xl backdrop-blur-sm opacity-100 transition-transform hover:scale-105 active:scale-95"
+            className="h-12 w-12 rounded-full border-white/25 bg-[var(--felt-to)]/95 shadow-xl ring-1 ring-inset ring-white/15 backdrop-blur opacity-100 transition-transform hover:scale-105 active:scale-95"
             onClick={() => handleAction(onOpenChatHeo)}
           >
-            <Scissors className="size-5 text-destructive" />
+            <Scissors className="size-5 text-red-400" />
           </Button>
           <Button
             variant="outline"
             size="icon"
-            className="h-12 w-12 rounded-full border-border/70 bg-card/95 shadow-xl backdrop-blur-sm opacity-100 transition-transform hover:scale-105 active:scale-95"
+            className="h-12 w-12 rounded-full border-white/25 bg-[var(--felt-to)]/95 shadow-xl ring-1 ring-inset ring-white/15 backdrop-blur opacity-100 transition-transform hover:scale-105 active:scale-95"
             onClick={() => handleAction(onOpenNhotBai)}
           >
-            <Lock className="size-5 text-chart-1" />
+            <Lock className="size-5 text-amber-300" />
           </Button>
         </div>
       </div>
@@ -277,14 +277,14 @@ export function DraggableActionBubble({
         onClick={handleBubbleClick}
         onTouchStart={handleBubbleTouchStart}
         onTouchEnd={handleDragEnd}
-        className={`flex size-14 cursor-grab active:cursor-grabbing items-center justify-center rounded-full border border-border/80 bg-primary/95 shadow-lg backdrop-blur-sm transition-all duration-300 hover:scale-105 active:scale-95 ${
-          isOpen ? "opacity-100" : "opacity-70"
+        className={`flex size-14 cursor-grab active:cursor-grabbing items-center justify-center rounded-full border-2 border-emerald-300/50 bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-[0_10px_30px_-8px_rgba(16,185,129,0.7)] ring-2 ring-inset ring-white/20 transition-all duration-300 hover:scale-105 active:scale-95 ${
+          isOpen ? "opacity-100" : "opacity-80"
         }`}
       >
         {isOpen ? (
-          <X className="size-6 text-primary-foreground" />
+          <X className="size-6 text-white" />
         ) : (
-          <Plus className="size-6 text-primary-foreground" />
+          <Plus className="size-6 text-white" />
         )}
       </div>
     </div>
