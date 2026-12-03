@@ -40,15 +40,15 @@ export function ChatHeoListCard({
   pShort,
 }: ChatHeoListCardProps) {
   return (
-    <Card className="overflow-hidden border-border/70 shadow-sm">
+    <Card className="overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md">
       <div className="flex items-center justify-between px-4 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-500/10 text-red-500">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-500/15 text-red-400 ring-1 ring-red-400/25">
             <Scissors className="size-5" />
           </div>
           <div>
-            <p className="text-sm font-black text-foreground">Chặt Heo</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm font-black text-white">Chặt Heo</p>
+            <p className="text-xs text-white/55">
               {chatHeoList.length > 0
                 ? `${chatHeoList.length} lượt chặt heo`
                 : "Thêm lượt chặt heo nếu có"}
@@ -57,7 +57,7 @@ export function ChatHeoListCard({
         </div>
 
         {nhotVictimIds.length === 3 ? (
-          <p className="text-xs font-medium italic text-muted-foreground">
+          <p className="text-xs font-medium italic text-white/50">
             Nhốt tất cả · không tính chặt heo
           </p>
         ) : null}
@@ -75,7 +75,7 @@ export function ChatHeoListCard({
               heo: { do: 0, den: 0 },
             });
           }}
-          className="h-9 gap-1.5 text-xs font-bold sm:h-10 relative z-10"
+          className="h-9 gap-1.5 text-xs font-bold text-white/70 hover:bg-white/10 hover:text-white sm:h-10 relative z-10"
           type="submit"
         >
           <X className="size-5" />
@@ -84,7 +84,7 @@ export function ChatHeoListCard({
 
       <CardContent className="flex flex-col gap-4 pt-0">
         {chatHeoList.length === 0 && showChatHeoForm && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-white/55">
             Chọn người chặt, người bị chặt và số lượng heo.
           </p>
         )}
@@ -99,12 +99,16 @@ export function ChatHeoListCard({
               return (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-1 rounded-2xl border border-red-500/20 bg-red-500/10 p-3"
+                  className="flex items-center justify-between gap-1 rounded-2xl border border-red-400/25 bg-red-500/10 p-3"
                 >
                   <div className="flex min-w-0 items-center gap-1.5 flex-wrap">
-                    <span className="font-black">{pShort(c.chatterId)}</span>
-                    <Scissors className="size-3.5 text-muted-foreground" />
-                    <span className="font-black">{pShort(c.victimId)}</span>
+                    <span className="font-black text-white">
+                      {pShort(c.chatterId)}
+                    </span>
+                    <Scissors className="size-3.5 text-red-400" />
+                    <span className="font-black text-red-300">
+                      {pShort(c.victimId)}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1">
                     {(c.heo.do ?? 0) > 0 && (
@@ -113,19 +117,19 @@ export function ChatHeoListCard({
                       </span>
                     )}
                     {(c.heo.den ?? 0) > 0 && (
-                      <span className="rounded-full bg-foreground px-2 py-1 text-[10px] font-black text-background">
+                      <span className="rounded-full bg-neutral-200 px-2 py-1 text-[10px] font-black text-neutral-900">
                         {c.heo.den} Đen
                       </span>
                     )}
-                    <span className="text-sm font-black text-chart-2">
+                    <span className="text-sm font-black text-emerald-300">
                       +{pts}
                     </span>
-                    <span className="text-xs font-semibold text-muted-foreground">
+                    <span className="text-xs font-semibold text-white/50">
                       / -{pts}
                     </span>
                     <button
                       onClick={() => removeChatHeo(c.id)}
-                      className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-red-500/15 hover:text-red-300"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -136,7 +140,7 @@ export function ChatHeoListCard({
           <Button
             variant="outline"
             size="sm"
-            className="relative z-10 h-9 gap-1 font-black"
+            className="relative z-10 h-9 gap-1 border-white/20 bg-white/10 font-black text-white hover:bg-white/20 hover:text-white"
             onClick={() => setShowChatHeoForm((v) => !v)}
           >
             <Plus className="size-3.5" />

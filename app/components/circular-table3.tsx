@@ -111,10 +111,10 @@ function scoreFmt(v: number) {
 
 function scoreColor(v: number) {
   return v > 0
-    ? "text-chart-2"
+    ? "text-emerald-300"
     : v < 0
-      ? "text-destructive"
-      : "text-muted-foreground";
+      ? "text-red-400"
+      : "text-white/50";
 }
 
 export function CircularTable3({
@@ -206,8 +206,8 @@ export function CircularTable3({
 
           <Button
             className={cn(
-              "w-[25%] h-[25%] absolute pointer-events-auto left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border/60 shadow-xl shadow-primary/20",
-              // !disabledSaveButton && "animate-holy-glow",
+              "w-[25%] h-[25%] absolute pointer-events-auto left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-300/50 bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-[0_12px_45px_-8px_rgba(16,185,129,0.8)] ring-2 ring-inset ring-white/25",
+              !disabledSaveButton && !isLoading && "animate-holy-glow",
             )}
             onClick={async (e) => {
               e.stopPropagation();
@@ -233,22 +233,20 @@ export function CircularTable3({
             )}
 
             {!disabledSaveButton || isLoading ? (
-              <div className="absolute inset-0 p-2 w-full h-full flex items-center justify-center z-30 rounded-full">
-                <img
-                  src="/icons/swords.gif"
-                  alt="swords"
-                  className="size-full text-primary/3 rounded-full"
-                />
-                <div className="absolute inset-0 z-10 size-full text-xl font-black text-white/60 rounded-full leading-22 uppercase">Lưu</div>
+              <div className="absolute inset-0 z-30 flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full p-2">
+                <Swords className="size-9 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]" strokeWidth={2.5} />
+                <span className="text-sm font-black uppercase tracking-[0.2em] text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]">
+                  Lưu
+                </span>
               </div>
             ) : (
               <div className="absolute inset-0 w-full h-full flex items-center justify-center z-10">
-                <Swords className="size-14 text-white/50" />
+                <Swords className="size-14 text-white/40" />
               </div>
             )}
           </Button>
           <div className="absolute inset-0 w-full h-full flex items-center justify-center z-0">
-            <Swords className="size-full text-primary/5" />
+            <Swords className="size-full text-white/[0.04]" />
           </div>
           <div className="absolute inset-0 w-full h-full flex items-center justify-center z-0">
             <div
@@ -327,9 +325,9 @@ export function CircularTable3({
                   }}
                   disabled={!isSelectable}
                   className={cn(
-                    "pointer-events-auto absolute inset-0 border-solid border-transparent transition-all duration-300 hover:opacity-80 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
+                    "pointer-events-auto absolute inset-0 border-solid border-transparent transition-all duration-300 hover:opacity-80 focus-visible:outline-offset-2 focus-visible:outline-white/60",
                     isSelectable
-                      ? "cursor-pointer bg-gray-300/10"
+                      ? "cursor-pointer bg-white/10"
                       : "cursor-default bg-transparent",
                   )}
                   style={{
@@ -358,10 +356,10 @@ export function CircularTable3({
                         disabled={nhotVictimIds.includes(playerId)}
                         className={`flex w-full min-w-28 items-center justify-center gap-1.5 trasition-all duration-300 rounded-2xl border px-4 py-3 text-xs font-black disabled:opacity-40 sm:w-auto ${
                           isKhapWinner
-                            ? "border-chart-4/50 bg-chart-4/20 text-chart-4 shadow-md"
+                            ? "border-emerald-300/60 bg-emerald-400/25 text-emerald-200 shadow-md shadow-emerald-500/20"
                             : khapTaken
-                              ? "border-destructive/20 bg-destructive/10 text-destructive shadow-md"
-                              : "border-border/30 bg-background/10 text-muted-foreground"
+                              ? "border-red-400/30 bg-red-500/10 text-red-300 shadow-md"
+                              : "border-white/20 bg-white/10 text-white/75"
                         }`}
                       >
                         <Flame className="size-3 shrink-0" />
@@ -391,10 +389,10 @@ export function CircularTable3({
                         disabled={nhotVictimIds.includes(playerId)}
                         className={`flex w-full min-w-28 items-center justify-center gap-1.5 trasition-all duration-300 rounded-2xl border px-4 py-3 text-[12px] font-black disabled:opacity-40 shadow-lg ${
                           isSanhWinner
-                            ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-500 shadow-md"
+                            ? "border-amber-300/60 bg-amber-400/25 text-amber-200 shadow-md shadow-amber-500/20"
                             : sanhTaken
-                              ? "border-destructive/20 bg-destructive/10 text-destructive shadow-md"
-                              : "border-border/30 bg-background/10 text-muted-foreground"
+                              ? "border-red-400/30 bg-red-500/10 text-red-300 shadow-md"
+                              : "border-white/20 bg-white/10 text-white/75"
                         }`}
                       >
                         <Spade className="size-3 shrink-0" />
@@ -443,10 +441,10 @@ export function CircularTable3({
                       isSelected && (
                         <span
                           className={cn(
-                            "flex size-6 -mt-2 items-center justify-center rounded-full border border-card-foreground/30 text-[16px] font-bold leading-normal",
+                            "flex size-6 -mt-2 items-center justify-center rounded-full border border-white/30 text-[16px] font-bold leading-normal text-white shadow-md",
                             order < 3
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-[red]/70 text-primary-foreground",
+                              ? "bg-emerald-500"
+                              : "bg-red-500/80",
                           )}
                         >
                           {order}
@@ -455,7 +453,7 @@ export function CircularTable3({
                     )}
 
                     <span
-                      className={`truncate tracking-wider font-bold uppercase leading-tight text-base text-card-foreground ${showAsActive ? "mt-1" : "mt-6"}`}
+                      className={`truncate tracking-wider font-bold uppercase leading-tight text-base text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] ${showAsActive ? "mt-1" : "mt-6"}`}
                     >
                       {player.name}
                     </span>
@@ -549,24 +547,24 @@ export function CircularTable3({
       {khapWinner && (
         <div className="flex items-center justify-center gap-2 mt-4">
           {khapWinner && khapCount > 0 && (
-            <div className="flex items-center gap-2 rounded-2xl border border-chart-4/30 bg-chart-4/10 px-4 py-2">
-              <Flame className="size-5 text-chart-4" />
-              <span className="text-base font-bold text-chart-4">
+            <div className="flex items-center gap-2 rounded-2xl border border-emerald-300/30 bg-black/30 px-4 py-2 ring-1 ring-inset ring-white/10 backdrop-blur">
+              <Flame className="size-5 text-emerald-300" />
+              <span className="text-base font-bold text-emerald-300">
                 Khạp x{khapCount * accumulated.khap}
               </span>
               <div className="flex items-center gap-1 ml-2">
                 <button
                   onClick={() => updateKhapCount(-1)}
                   disabled={khapCount <= 1}
-                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-background text-xs font-bold disabled:opacity-30"
+                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30"
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="w-6 text-center font-bold">{khapCount}</span>
+                <span className="w-6 text-center font-bold text-white">{khapCount}</span>
                 <button
                   onClick={() => updateKhapCount(1)}
                   disabled={khapCount >= gameConfig.maxKhapAccumulate}
-                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-background text-xs font-bold disabled:opacity-30"
+                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30"
                 >
                   <Plus className="size-4" />
                 </button>

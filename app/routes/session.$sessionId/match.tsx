@@ -204,8 +204,9 @@ export default function MatchPage() {
 
   if (!m.isReady) {
     return (
-      <main className="p-4 flex items-center justify-center min-h-[50vh]">
-        <p className="text-muted-foreground text-sm">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#052e1b]">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-300/80">
           Đang tải dữ liệu phòng...
         </p>
       </main>
@@ -214,9 +215,25 @@ export default function MatchPage() {
 
   return (
     <>
-      <main className="relative mx-auto flex max-w-3xl flex-col gap-2 px-2 py-2 sm:px-4">
+      <main className="relative mx-auto flex w-full max-w-3xl flex-col px-2 py-2 sm:px-4">
+        {/* ── Nền nhung bàn xanh Tiến Lên ── */}
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl">
+          <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+          <div className="absolute right-[-8%] top-[22%] h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
+          <span className="absolute left-[2%] top-[6%] text-[6rem] font-black leading-none text-white/[0.04]">
+            ♠
+          </span>
+          <span className="absolute right-[3%] top-[40%] rotate-12 text-[5rem] font-black leading-none text-white/[0.04]">
+            ♥
+          </span>
+          <span className="absolute bottom-[6%] left-[6%] -rotate-12 text-[6rem] font-black leading-none text-white/[0.04]">
+            ♦
+          </span>
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-2">
         {m.isPaused && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-center text-sm font-semibold text-amber-600 dark:text-amber-400">
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-3 text-center text-sm font-bold text-amber-300 backdrop-blur">
             <Pause className="size-4 shrink-0" />
             Phiên chơi đang tạm dừng
           </div>
@@ -226,16 +243,16 @@ export default function MatchPage() {
           style={{
             background: heatBackground(m.totalScore),
           }}
-          className="overflow-hidden rounded-[2rem] border border-border/70 bg-card/90 shadow-sm"
+          className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md"
         >
           <div className="relative px-2 py-3">
-            <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-chart-2/30 blur-3xl" />
-            <div className="absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-chart-2/20 blur-3xl" />
+            <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-emerald-400/20 blur-3xl" />
+            <div className="absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-amber-400/10 blur-3xl" />
 
             <div className="relative flex items-start justify-between gap-4">
               <div className="flex justify-between w-full">
-                <h1 className="text-2xl font-black tracking-tight text-foreground ml-2">
-                  Ván {m.currentRoundNo}
+                <h1 className="text-2xl font-black tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] ml-2">
+                  Ván <span className="text-amber-300">{m.currentRoundNo}</span>
                 </h1>
                 <div className="flex gap-2">
                   {m.isOwner && (
@@ -248,7 +265,7 @@ export default function MatchPage() {
                           ? "Tiếp tục phiên chơi"
                           : "Tạm dừng phiên chơi"
                       }
-                      className="relative z-10 h-9 gap-1.5 text-xs font-bold sm:h-10"
+                      className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
                     >
                       {m.isPaused ? (
                         <Play className="size-3.5" />
@@ -263,7 +280,7 @@ export default function MatchPage() {
                       size="sm"
                       disabled={m.isDeletingRound || m.isPaused}
                       onClick={() => m.setConfirmDeleteOpen(true)}
-                      className="relative z-10 h-9 gap-1.5 text-xs font-bold sm:h-10"
+                      className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
                     >
                       {m.isDeletingRound ? (
                         <Loader2 className="size-3.5 animate-spin" />
@@ -276,7 +293,7 @@ export default function MatchPage() {
                     variant="outline"
                     size="sm"
                     onClick={m.handleReset}
-                    className="relative z-10 h-9 gap-1.5 text-xs font-bold sm:h-10"
+                    className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
                   >
                     <RotateCcw className="size-3.5" />
                   </Button>
@@ -285,23 +302,23 @@ export default function MatchPage() {
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-4">
-              <div className="overflow-hidden rounded-3xl border border-chart-4/20 bg-chart-4/10 p-4 ring-1 ring-chart-4/10">
+              <div className="overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] p-4 ring-1 ring-inset ring-white/10 backdrop-blur">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-chart-4">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-emerald-300">
                       <Flame className="size-3.5" />
                       Khạp
                     </div>
                     <div className="mt-2 flex items-end gap-1">
-                      <span className="text-4xl font-black tracking-tight text-chart-4">
+                      <span className="text-4xl font-black tracking-tight text-emerald-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
                         {m.accumulated.khap}
                       </span>
-                      <span className="mb-1 text-xs font-semibold text-muted-foreground">
+                      <span className="mb-1 text-xs font-semibold text-white/50">
                         / {m.gameConfig.maxKhapAccumulate}
                       </span>
                     </div>
                   </div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-background text-chart-4 shadow-sm">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-emerald-300 ring-1 ring-white/15">
                     <Flame className="size-5" />
                   </div>
                 </div>
@@ -315,30 +332,30 @@ export default function MatchPage() {
                             ? { backgroundColor: PROGRESS_COLORS[i] }
                             : {}),
                         }}
-                        className={`h-2 rounded-full transition-all bg-muted`}
+                        className={`h-2 rounded-full transition-all bg-white/10`}
                       />
                     ),
                   )}
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-3xl border border-chart-1/20 bg-chart-1/10 p-4 ring-1 ring-chart-1/10">
+              <div className="overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] p-4 ring-1 ring-inset ring-white/10 backdrop-blur">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-chart-1">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-300">
                       <Spade className="size-3.5" />
                       Sảnh
                     </div>
                     <div className="mt-2 flex items-end gap-1">
-                      <span className="text-4xl font-black tracking-tight text-chart-1">
+                      <span className="text-4xl font-black tracking-tight text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
                         {m.accumulated.sanh}
                       </span>
-                      <span className="mb-1 text-xs font-semibold text-muted-foreground">
+                      <span className="mb-1 text-xs font-semibold text-white/50">
                         / {m.gameConfig.maxSanhAccumulate}
                       </span>
                     </div>
                   </div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-background text-chart-1 shadow-sm">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-amber-300 ring-1 ring-white/15">
                     <Spade className="size-5" />
                   </div>
                 </div>
@@ -352,7 +369,7 @@ export default function MatchPage() {
                             ? { backgroundColor: PROGRESS_COLORS[i] }
                             : {}),
                         }}
-                        className={`h-2 rounded-full transition-all bg-muted`}
+                        className={`h-2 rounded-full transition-all bg-white/10`}
                       />
                     ),
                   )}
@@ -415,7 +432,7 @@ export default function MatchPage() {
                 <Button
                   variant="outline"
                   size="lg"
-                  className="h-9 gap-2 font-black text-sm"
+                  className="h-10 gap-2 border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
                   onClick={() => m.setExpandBonus(true)}
                 >
                   <Plus className="size-4" />
@@ -424,7 +441,7 @@ export default function MatchPage() {
                 <Button
                   variant="outline"
                   size="lg"
-                  className="h-9 gap-2 font-black text-sm"
+                  className="h-10 gap-2 border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
                   onClick={() => {
                     m.setShowChatHeo(true);
                     m.setShowChatHeoForm(true);
@@ -471,6 +488,7 @@ export default function MatchPage() {
             pShort={m.pShort}
           />
         )}
+        </div>
       </main>
 
       <ChatHeoDialog
@@ -510,10 +528,10 @@ export default function MatchPage() {
         pShort={m.pShort}
       />
       {m.isDeletingRound && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-5 shadow-lg border border-border/70">
-            <Loader2 className="size-6 animate-spin text-primary" />
-            <p className="text-sm font-semibold text-muted-foreground">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-6 py-5 shadow-2xl backdrop-blur">
+            <Loader2 className="size-6 animate-spin text-amber-300" />
+            <p className="text-sm font-semibold text-white/80">
               Đang xóa ván đấu...
             </p>
           </div>
@@ -528,6 +546,7 @@ export default function MatchPage() {
               e.stopPropagation();
               m.scrollToTop();
             }}
+            className="border-white/20 bg-white/10 text-white shadow-xl backdrop-blur hover:bg-white/20 hover:text-white"
           >
             <ArrowUpIcon />
           </Button>
