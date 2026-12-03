@@ -215,3 +215,17 @@ body {
   animation: holy-glow 3s ease-in-out infinite;
 }
 
+@keyframes card-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--card-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-7px) rotate(var(--card-rotate, 0deg));
+  }
+}
+
+.animate-card-float {
+  animation: card-float 5.5s ease-in-out infinite;
+}
+
