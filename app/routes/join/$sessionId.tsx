@@ -7,13 +7,12 @@ import type { Route } from "./+types/join";
 import { db } from "~/db/client.server";
 import { sessions } from "~/db/schema/sessions";
 import { eq } from "drizzle-orm";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Button } from "~/components/ui/button";
 import {
   CheckCircle2,
+  Club,
+  Diamond,
+  Heart,
   Spade,
-  Users,
-  Clock,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,9 +23,25 @@ import {
   offJoinDirectSuccess,
   getSocket,
 } from "~/lib/socket.client";
+import { CardFan } from "~/components/playing-cards";
 
 const FINGERPRINT_KEY = "device_fingerprint";
 const DEFAULT_TIMEOUT_MS = 8000;
+
+// Thông điệp loading xoay vòng theo phong cách game bài
+const LOADING_MESSAGES = [
+  "Đang xào bài…",
+  "Đang chia bài…",
+  "Đang rút thẻ…",
+  "Sắp vào bàn chơi…",
+];
+
+const SUIT_ICONS = [
+  { Icon: Spade, className: "text-white" },
+  { Icon: Heart, className: "text-red-400" },
+  { Icon: Diamond, className: "text-red-400" },
+  { Icon: Club, className: "text-white" },
+];
 
 // ── Timeout helper ────────────────────────────────────────────
 function withTimeout<T>(
@@ -108,9 +123,12 @@ clientLoader.hydrate = true as const;
 
 export function HydrateFallback() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-4 text-muted-foreground">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+    <div className="flex min-h-dvh items-center justify-center bg-[#052e1b]">
+      <div className="flex flex-col items-center gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
+        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-amber-300/80">
+          ♠ Thirteen ♥
+        </p>
       </div>
     </div>
   );
@@ -130,10 +148,21 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
 
   const [status, setStatus] = useState<JoinStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [loadingMsgIndex, setLoadingMsgIndex] = useState(0);
 
   const codeRef = useRef(sessionCode ?? "");
   const statusRef = useRef<JoinStatus>("idle");
   statusRef.current = status;
+
+  // Xoay vòng thông điệp loading khi đang tham gia
+  useEffect(() => {
+    if (status !== "joining") return;
+    const timer = setInterval(
+      () => setLoadingMsgIndex((i) => (i + 1) % LOADING_MESSAGES.length),
+      1400,
+    );
+    return () => clearInterval(timer);
+  }, [status]);
 
   // Lắng nghe phản hồi realtime từ server (tham gia thành công)
   useEffect(() => {
@@ -212,122 +241,116 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-background px-4 py-6 sm:px-6">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute left-1/2 top-0 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
-        <div className="absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-chart-2/20 blur-3xl" />
-        <div className="absolute -right-32 top-40 h-80 w-80 rounded-full bg-chart-4/20 blur-3xl" />
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-10">
+      {/* ── Nền nhung bàn xanh Tiến Lên ── */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+        <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
+        <span className="absolute left-[4%] top-[16%] text-[7rem] font-black leading-none text-white/[0.05]">
+          ♠
+        </span>
+        <span className="absolute right-[6%] top-[12%] rotate-12 text-[5rem] font-black leading-none text-white/[0.05]">
+          ♥
+        </span>
+        <span className="absolute bottom-[18%] left-[8%] -rotate-12 text-[6rem] font-black leading-none text-white/[0.05]">
+          ♦
+        </span>
+        <span className="absolute bottom-[24%] right-[4%] rotate-6 text-[8rem] font-black leading-none text-white/[0.05]">
+          ♣
+        </span>
       </div>
 
-      <main className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col justify-center gap-6">
-        <section className="text-center">
-          <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-card shadow-2xl shadow-primary/20 ring-1 ring-border">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-4 text-primary-foreground shadow-lg shadow-primary/25">
-              <Spade className="size-7" />
-            </div>
-          </div>
+      <div className="relative flex w-full max-w-sm animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-6 duration-700">
+        <CardFan />
 
-          <div className="mb-3 flex justify-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-              <span className="size-2 rounded-full bg-primary" />
-              Thirteen Game Score Tracker
-            </span>
-          </div>
+        <h1 className="text-center text-5xl font-black uppercase leading-[1.02] tracking-tight text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] sm:text-6xl">
+          Tiến Lên
+          <span className="mt-1 block text-2xl tracking-[0.3em] text-amber-300 sm:text-3xl">
+            Thirteen
+          </span>
+        </h1>
 
-          <h1 className="text-4xl font-black tracking-tight text-foreground sm:text-5xl">
-            Tham gia phòng chơi
-          </h1>
+        {/* Mã phòng */}
+        <div className="flex items-center gap-3 rounded-full border border-amber-300/30 bg-black/30 px-5 py-2.5 shadow-lg ring-1 ring-inset ring-white/10 backdrop-blur">
+          <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300/80">
+            Phòng
+          </span>
+          <span className="font-mono text-lg font-black tracking-[0.25em] text-white">
+            {sessionCode}
+          </span>
+        </div>
 
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground sm:text-base">
-            Bạn sẽ vào bàn chơi ngay với tên mặc định, không cần nhập tên.
-          </p>
-        </section>
-
-        <Card className="relative overflow-hidden border-border/70 bg-card/85 shadow-2xl shadow-black/10 backdrop-blur">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-chart-4 to-chart-2" />
-
-          <CardHeader className="pb-5 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-3xl bg-primary/10 text-primary ring-1 ring-primary/15">
-              <Users className="size-7" />
-            </div>
-
-            <CardTitle className="text-xl font-black">
-              Bạn đã được mời
-            </CardTitle>
-
-            <div className="mx-auto mt-4 flex w-full max-w-xs items-center justify-center gap-2 rounded-3xl border border-border/70 bg-muted/40 px-4 py-3">
-              <Spade className="size-4 shrink-0 text-chart-4" />
-              <div className="min-w-0 text-left">
-                <p className="text-[10px] font-black uppercase tracking-wide text-muted-foreground">
-                  Mã phòng
+        {/* Trạng thái */}
+        <div className="w-full rounded-3xl border border-white/15 bg-black/30 p-6 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+          {status === "error" ? (
+            <div className="flex animate-in flex-col items-center gap-4 text-center fade-in duration-300">
+              <div className="flex size-14 items-center justify-center rounded-3xl bg-red-500/15 ring-1 ring-red-400/30">
+                <XCircle className="size-7 text-red-400" />
+              </div>
+              <div>
+                <p className="text-base font-black text-white">
+                  Tham gia thất bại
                 </p>
-                <p className="font-mono text-lg font-black tracking-[0.28em] text-foreground">
-                  {sessionCode}
+                <p className="mt-1 text-xs leading-5 text-white/60">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  reset();
+                  joinAnonymously();
+                }}
+                className="w-full rounded-2xl border-2 border-amber-200/60 bg-gradient-to-b from-amber-300 to-amber-500 py-3 text-sm font-black uppercase tracking-wide text-amber-950 shadow-[0_14px_35px_-10px_rgba(245,158,11,0.6)] ring-1 ring-inset ring-white/50 transition hover:from-amber-200 hover:to-amber-400 active:scale-[0.98]"
+              >
+                Tham gia lại
+              </button>
+            </div>
+          ) : status === "success" ? (
+            <div className="flex animate-in flex-col items-center gap-4 text-center fade-in duration-300">
+              <div className="flex size-14 animate-holy-glow items-center justify-center rounded-3xl bg-emerald-500/15 ring-1 ring-emerald-400/40">
+                <CheckCircle2 className="size-7 text-emerald-300" />
+              </div>
+              <div>
+                <p className="text-base font-black text-white">
+                  Tham gia thành công!
+                </p>
+                <p className="mt-1 text-xs text-white/60">
+                  Đang đưa bạn vào phòng…
                 </p>
               </div>
             </div>
-          </CardHeader>
+          ) : (
+            <div className="flex flex-col items-center gap-4 text-center">
+              {/* Quân bài nhảy múa */}
+              <div className="flex items-center justify-center gap-2.5">
+                {SUIT_ICONS.map(({ Icon, className }, i) => (
+                  <div
+                    key={i}
+                    className={`flex size-11 animate-bounce items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15 ${className}`}
+                    style={{ animationDelay: `${i * 0.15}s` }}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+                ))}
+              </div>
 
-          <CardContent>
-            {status === "error" ? (
-              <div className="flex flex-col items-center gap-4 py-4 text-center">
-                <div className="flex size-14 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
-                  <XCircle className="size-7" />
-                </div>
-                <div>
-                  <p className="text-base font-black text-foreground">
-                    Tham gia thất bại
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    reset();
-                    joinAnonymously();
-                  }}
-                  className="h-13 rounded-2xl text-base font-black shadow-xl shadow-primary/20"
-                >
-                  <CheckCircle2 className="size-4" />
-                  Tham gia lại
-                </Button>
+              <div>
+                <p className="text-base font-black text-white">
+                  {LOADING_MESSAGES[loadingMsgIndex]}
+                </p>
+                <p className="mt-1 text-xs text-white/55">
+                  Đang đưa bạn vào bàn chơi…
+                </p>
               </div>
-            ) : (
-              <div className="flex flex-col items-center gap-4 py-4 text-center">
-                {status === "joining" ? (
-                  <>
-                    <div className="flex size-14 items-center justify-center rounded-3xl bg-primary/10 text-primary">
-                      <Clock className="size-7 animate-pulse" />
-                    </div>
-                    <div>
-                      <p className="text-base font-black text-foreground">
-                        Đang đưa bạn vào phòng…
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Vui lòng chờ trong giây lát…
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex size-14 items-center justify-center rounded-3xl bg-chart-2/10 text-chart-2">
-                      <CheckCircle2 className="size-7" />
-                    </div>
-                    <div>
-                      <p className="text-base font-black text-foreground">
-                        Tham gia thành công!
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Đang đưa bạn vào phòng…
-                      </p>
-                    </div>
-                  </>
-                )}
+
+              {/* Thanh tiến trình */}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-amber-300 to-emerald-400" />
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </main>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
