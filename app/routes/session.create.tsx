@@ -59,6 +59,10 @@ function parseIntField(data: FormData, key: string, fallback: number): number {
   return isNaN(val) ? fallback : val;
 }
 
+/** Thẻ kính mờ dùng chung cho các panel trên nền nhung xanh */
+const PANEL_CLASS =
+  "overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md";
+
 // ── Server Action ─────────────────────────────────────────────
 
 export async function action({ request }: Route.ActionArgs) {
@@ -181,7 +185,7 @@ export async function action({ request }: Route.ActionArgs) {
 // ── Meta ──────────────────────────────────────────────────────
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Tao phong choi - Thirteen Game" }];
+  return [{ title: "Tạo phòng chơi - Thirteen Game" }];
 }
 
 // ── Score preview helper ──────────────────────────────────────
@@ -214,21 +218,16 @@ function ScoreInput({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <Label
-          htmlFor={id}
-          className="text-xs font-semibold text-muted-foreground"
-        >
+        <Label htmlFor={id} className="text-xs font-semibold text-white/70">
           {label}
         </Label>
-        {hint && (
-          <span className="text-[11px] text-muted-foreground">{hint}</span>
-        )}
+        {hint && <span className="text-[11px] text-white/45">{hint}</span>}
       </div>
-      <div className="flex items-center rounded-2xl border border-input bg-card p-1 shadow-sm">
+      <div className="flex items-center rounded-2xl border border-white/15 bg-white/[0.07] p-1 ring-1 ring-inset ring-white/5">
         <button
           type="button"
           onClick={() => onChange(value - 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground hover:bg-muted/80"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg font-bold text-white transition hover:bg-white/20 active:scale-95"
         >
           −
         </button>
@@ -238,12 +237,12 @@ function ScoreInput({
           name={name}
           value={value}
           onChange={(e) => onChange(parseInt(e.target.value) || 0)}
-          className="h-8 rounded-none border-0 bg-transparent px-2 text-center font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-8 rounded-none border-0 bg-transparent px-2 text-center font-black text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         <button
           type="button"
           onClick={() => onChange(value + 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground hover:bg-muted/80"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg font-bold text-white transition hover:bg-white/20 active:scale-95"
         >
           +
         </button>
@@ -267,8 +266,8 @@ function PlayerRow({
     <div
       className={`group relative flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${
         error
-          ? "border-destructive/40 bg-destructive/5"
-          : "border-border/70 bg-background/70 hover:border-primary/40 hover:bg-primary/5"
+          ? "border-red-400/50 bg-red-500/10"
+          : "border-white/15 bg-white/[0.06] hover:border-amber-300/40 hover:bg-white/10"
       }`}
     >
       <div
@@ -283,11 +282,11 @@ function PlayerRow({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Tên người chơi ${index + 1}`}
-        className={`min-w-0 border-0 bg-transparent px-0 text-base font-semibold shadow-none ring-0 placeholder:font-medium placeholder:text-muted-foreground/50 focus-visible:ring-0`}
+        className="min-w-0 border-0 bg-transparent px-0 text-base font-semibold text-white shadow-none ring-0 placeholder:font-medium placeholder:text-white/35 focus-visible:ring-0"
       />
 
       {error && (
-        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
           !
         </span>
       )}
@@ -341,8 +340,6 @@ export default function CreateSession() {
     return Object.keys(errs).length === 0;
   };
 
-
-
   useEffect(() => {
     async function checkFingerprint() {
       const fingerprint = await getOrCreateFingerprint();
@@ -359,55 +356,74 @@ export default function CreateSession() {
   ];
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-primary/15 via-background to-background pb-28">
+    <div className="relative min-h-dvh overflow-hidden pb-28">
+      {/* ── Nền nhung bàn xanh Tiến Lên ── */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+        <div className="absolute right-[-8%] top-[28%] h-80 w-80 rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/50 to-transparent" />
+        <span className="absolute left-[3%] top-[14%] text-[7rem] font-black leading-none text-white/[0.04]">
+          ♠
+        </span>
+        <span className="absolute right-[4%] top-[8%] rotate-12 text-[5rem] font-black leading-none text-white/[0.04]">
+          ♥
+        </span>
+        <span className="absolute bottom-[18%] left-[5%] -rotate-12 text-[6rem] font-black leading-none text-white/[0.04]">
+          ♦
+        </span>
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/35 backdrop-blur-xl">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <Link
             to="/"
-            className="flex h-10 w-10 items-center justify-center rounded-2xl bg-muted text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+            className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15 transition hover:bg-white/20 active:scale-95"
           >
             <ChevronLeft className="size-5" />
           </Link>
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-              <Spade className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-bold">Tạo phòng chơi</h1>
-              <p className="truncate text-xs text-muted-foreground">
-                Thiết lập luật và người chơi cho ván mới
-              </p>
-            </div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-lg shadow-amber-500/25 ring-1 ring-amber-200/40">
+            <Spade className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-black uppercase tracking-wide text-white">
+              Tạo phòng chơi
+            </h1>
+            <p className="truncate text-xs text-white/60">
+              Thiết lập luật và người chơi cho ván mới
+            </p>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-3xl gap-4 px-4 py-5">
+      <main className="relative mx-auto grid max-w-3xl gap-4 px-4 py-5">
         {/* Hero */}
-        <section className="overflow-hidden rounded-[2rem] border border-primary/20 bg-card p-5 shadow-xl shadow-primary/10">
+        <section className="relative overflow-hidden rounded-3xl border border-amber-300/25 bg-gradient-to-br from-emerald-800/70 via-emerald-900/60 to-emerald-950/70 p-5 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+          <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-400/15 blur-3xl" />
+          <div className="absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-emerald-400/10 blur-3xl" />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 blur-3xl" />
             <div className="relative">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-primary">
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
                 <Zap className="size-4" />
                 Thirteen Game
               </div>
-              <h2 className="text-2xl font-black tracking-tight text-foreground">
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]">
                 Tạo bàn chơi mới
               </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              <p className="mt-1.5 max-w-md text-sm leading-6 text-emerald-50/80">
                 Nhập tên người chơi và luật điểm. Sau khi tạo, bạn sẽ nhận được
                 mã phòng để chia sẻ cho mọi người cùng tham gia.
               </p>
             </div>
-            <div className="relative flex shrink-0 items-center gap-3 rounded-3xl bg-primary/10 p-4 text-primary ring-1 ring-primary/15">
-              <Crown className="size-7" />
+            <div className="relative flex shrink-0 items-center gap-3 rounded-2xl bg-amber-400/15 p-4 ring-1 ring-amber-300/30">
+              <Crown className="size-7 text-amber-300" />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300/80">
                   Chủ phòng
                 </p>
-                <p className="text-sm font-bold">{formData.ownerName || "—"}</p>
+                <p className="text-sm font-black text-white">
+                  {formData.ownerName || "—"}
+                </p>
               </div>
             </div>
           </div>
@@ -425,10 +441,10 @@ export default function CreateSession() {
           aria-busy={isSubmitting}
         >
           {/* ── Chủ phòng ─────────────────────────────────── */}
-          <Card className="overflow-hidden border-border/70 shadow-sm">
+          <Card className={PANEL_CLASS}>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <CardTitle className="flex items-center gap-2 text-base text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300">
                   <Spade className="size-4" />
                 </div>
                 Thông tin chủ phòng
@@ -438,7 +454,7 @@ export default function CreateSession() {
               <div className="flex flex-col gap-1.5">
                 <Label
                   htmlFor="ownerName"
-                  className="text-xs font-semibold text-muted-foreground"
+                  className="text-xs font-semibold text-white/70"
                 >
                   Tên của bạn
                 </Label>
@@ -452,27 +468,28 @@ export default function CreateSession() {
                       setErrors((p) => ({ ...p, ownerName: "" }));
                   }}
                   placeholder="Nhập tên của bạn"
-                  className={`h-11 rounded-2xl ${errors.ownerName ? "border-destructive focus-visible:ring-destructive/20" : ""}`}
+                  className={`h-11 rounded-2xl border-white/20 bg-white/10 text-white placeholder:text-white/35 focus-visible:border-amber-300/60 focus-visible:ring-amber-300/30 ${
+                    errors.ownerName ? "border-red-400 aria-invalid:border-red-400" : ""
+                  }`}
                 />
                 {errors.ownerName && (
-                  <p className="text-destructive text-xs">{errors.ownerName}</p>
+                  <p className="text-xs font-semibold text-red-300">
+                    {errors.ownerName}
+                  </p>
                 )}
               </div>
             </CardContent>
           </Card>
 
           {/* ── Người chơi ────────────────────────────────── */}
-          <Card className="overflow-hidden border-border/70 shadow-sm">
+          <Card className={PANEL_CLASS}>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-chart-2/15 text-chart-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                   <Users className="size-4" />
                 </div>
-                <CardTitle className="text-base">Người chơi</CardTitle>
-                <Badge
-                  variant="secondary"
-                  className="ml-auto rounded-full text-xs"
-                >
+                <CardTitle className="text-base text-white">Người chơi</CardTitle>
+                <Badge className="ml-auto rounded-full border border-amber-300/30 bg-amber-400/15 text-[11px] font-bold text-amber-300">
                   4 người
                 </Badge>
               </div>
@@ -503,21 +520,21 @@ export default function CreateSession() {
           </Card>
 
           {/* ── Điểm hạng ─────────────────────────────────── */}
-          <Card className="overflow-hidden border-border/70 shadow-sm">
+          <Card className={PANEL_CLASS}>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-chart-4/15 text-chart-4">
+                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300">
                   <Trophy className="size-4" />
                 </div>
-                <CardTitle className="text-base">Điểm hạng</CardTitle>
+                <CardTitle className="text-base text-white">Điểm hạng</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="grid grid-cols-4 gap-2 rounded-3xl border border-border/70 bg-muted/35 p-2">
+              <div className="grid grid-cols-4 gap-2 rounded-3xl border border-white/15 bg-white/[0.05] p-2">
                 {rankScores.map((score, i) => (
                   <div
                     key={i}
-                    className={`flex min-h-20 flex-col items-center justify-center rounded-2xl bg-gradient-to-br px-2 py-2 shadow-sm ${RANK_COLORS[i]}`}
+                    className={`flex min-h-20 flex-col items-center justify-center rounded-2xl bg-gradient-to-br px-2 py-2 shadow-md ${RANK_COLORS[i]}`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wide opacity-75">
                       Hạng {RANK_LABELS[i]}
@@ -573,18 +590,20 @@ export default function CreateSession() {
 
           {/* ── Cài đặt nâng cao ──────────────────────────── */}
           <Collapsible open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
-            <Card className="overflow-hidden border-border/70 shadow-sm">
+            <Card className={PANEL_CLASS}>
               <CollapsibleTrigger asChild>
-                <CardHeader className="cursor-pointer hover:bg-muted/40 active:bg-muted/70 transition-colors pb-3">
-                  <CardTitle className="flex items-center justify-between text-base">
+                <CardHeader className="cursor-pointer pb-3 transition-colors hover:bg-white/[0.06] active:bg-white/10">
+                  <CardTitle className="flex items-center justify-between text-base text-white">
                     <span className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-white/10 text-white/70">
                         <Settings className="size-4" />
                       </div>
                       Cài đặt nâng cao
                     </span>
                     <ChevronDown
-                      className={`size-4 text-muted-foreground transition-transform duration-200 ${isAdvancedOpen ? "rotate-180" : ""}`}
+                      className={`size-4 text-white/60 transition-transform duration-200 ${
+                        isAdvancedOpen ? "rotate-180" : ""
+                      }`}
                     />
                   </CardTitle>
                 </CardHeader>
@@ -592,10 +611,10 @@ export default function CreateSession() {
               <CollapsibleContent>
                 <CardContent className="flex flex-col gap-5 pt-0">
                   {/* Heo */}
-                  <div className="flex flex-col gap-3 rounded-3xl border border-border/70 bg-muted/30 p-4">
+                  <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-2">
-                      <PiggyBank className="size-4 text-red-500" />
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <PiggyBank className="size-4 text-red-400" />
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                         Điểm heo
                       </p>
                     </div>
@@ -619,13 +638,13 @@ export default function CreateSession() {
                     </div>
                   </div>
 
-                  <Separator />
+                  <Separator className="bg-white/10" />
 
                   {/* Khạp */}
-                  <div className="flex flex-col gap-3 rounded-3xl border border-border/70 bg-muted/30 p-4">
+                  <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-2">
-                      <Flame className="size-4 text-chart-4" />
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <Flame className="size-4 text-emerald-300" />
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                         Điểm khạp
                       </p>
                     </div>
@@ -647,15 +666,15 @@ export default function CreateSession() {
                         onChange={(v) => set("khapLimit", v)}
                       />
                     </div>
-                    <div className="flex gap-2 rounded-2xl bg-chart-4/10 p-3 text-xs text-muted-foreground ring-1 ring-chart-4/15">
-                      <Flame className="size-4 shrink-0 text-chart-4" />
+                    <div className="flex gap-2 rounded-2xl bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-50/75 ring-1 ring-emerald-300/20">
+                      <Flame className="size-4 shrink-0 text-emerald-300" />
                       <span>
                         Mỗi khạp tích lũy, người thắng nhận{" "}
-                        <strong className="text-chart-4">
+                        <strong className="font-black text-emerald-300">
                           {formData.khapScore * 3}đ
                         </strong>
                         , 3 người còn lại mỗi người mất{" "}
-                        <strong className="text-chart-4">
+                        <strong className="font-black text-emerald-300">
                           {formData.khapScore}đ
                         </strong>
                         . Tối đa {formData.khapLimit} ván.
@@ -663,13 +682,13 @@ export default function CreateSession() {
                     </div>
                   </div>
 
-                  <Separator />
+                  <Separator className="bg-white/10" />
 
                   {/* Sảnh */}
-                  <div className="flex flex-col gap-3 rounded-3xl border border-border/70 bg-muted/30 p-4">
+                  <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="size-4 text-chart-1" />
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <Sparkles className="size-4 text-amber-300" />
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                         Điểm sảnh
                       </p>
                     </div>
@@ -691,15 +710,15 @@ export default function CreateSession() {
                         onChange={(v) => set("sanhLimit", v)}
                       />
                     </div>
-                    <div className="flex gap-2 rounded-2xl bg-chart-1/10 p-3 text-xs text-muted-foreground ring-1 ring-chart-1/15">
-                      <Sparkles className="size-4 shrink-0 text-chart-1" />
+                    <div className="flex gap-2 rounded-2xl bg-amber-400/10 p-3 text-xs leading-5 text-amber-50/75 ring-1 ring-amber-300/20">
+                      <Sparkles className="size-4 shrink-0 text-amber-300" />
                       <span>
                         Mỗi sảnh tích lũy, người thắng nhận{" "}
-                        <strong className="text-chart-1">
+                        <strong className="font-black text-amber-300">
                           {formData.sanhScore * 3}đ
                         </strong>
                         , 3 người còn lại mỗi người mất{" "}
-                        <strong className="text-chart-1">
+                        <strong className="font-black text-amber-300">
                           {formData.sanhScore}đ
                         </strong>
                         . Tối đa {formData.sanhLimit} ván.
@@ -707,13 +726,13 @@ export default function CreateSession() {
                     </div>
                   </div>
 
-                  <Separator />
+                  <Separator className="bg-white/10" />
 
                   {/* Nhốt */}
-                  <div className="flex flex-col gap-3 rounded-3xl border border-border/70 bg-muted/30 p-4">
+                  <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-2">
-                      <Swords className="size-4 text-chart-3" />
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <Swords className="size-4 text-rose-300" />
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                         Nhốt bài
                       </p>
                     </div>
@@ -725,11 +744,11 @@ export default function CreateSession() {
                       value={formData.nhotPenalty}
                       onChange={(v) => set("nhotPenalty", v)}
                     />
-                    <div className="flex gap-2 rounded-2xl bg-chart-3/10 p-3 text-xs text-muted-foreground ring-1 ring-chart-3/15">
-                      <Target className="size-4 shrink-0 text-chart-3" />
+                    <div className="flex gap-2 rounded-2xl bg-rose-500/10 p-3 text-xs leading-5 text-rose-50/75 ring-1 ring-rose-300/20">
+                      <Target className="size-4 shrink-0 text-rose-300" />
                       <span>
                         Khi nhốt 2 người, người còn lại bị phạt{" "}
-                        <strong className="text-chart-3">
+                        <strong className="font-black text-rose-300">
                           {formData.nhotPenalty}đ
                         </strong>{" "}
                         cố định.
@@ -737,13 +756,13 @@ export default function CreateSession() {
                     </div>
                   </div>
 
-                  <Separator />
+                  <Separator className="bg-white/10" />
 
                   {/* Hệ số điểm */}
-                  <div className="flex flex-col gap-3 rounded-3xl border border-border/70 bg-muted/30 p-4">
+                  <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-2">
-                      <Zap className="size-4 text-primary" />
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <Zap className="size-4 text-amber-300" />
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
                         Hệ số điểm
                       </p>
                     </div>
@@ -755,11 +774,11 @@ export default function CreateSession() {
                       value={formData.scoreMultiplier}
                       onChange={(v) => set("scoreMultiplier", v)}
                     />
-                    <div className="flex gap-2 rounded-2xl bg-primary/10 p-3 text-xs text-muted-foreground ring-1 ring-primary/15">
-                      <Zap className="size-4 shrink-0 text-primary" />
+                    <div className="flex gap-2 rounded-2xl bg-amber-400/10 p-3 text-xs leading-5 text-amber-50/75 ring-1 ring-amber-300/20">
+                      <Zap className="size-4 shrink-0 text-amber-300" />
                       <span>
                         Điểm tổng hiển thị được nhân với hệ số{" "}
-                        <strong className="text-primary">
+                        <strong className="font-black text-amber-300">
                           x{formData.scoreMultiplier}
                         </strong>
                         . Mặc định x3.
@@ -779,11 +798,11 @@ export default function CreateSession() {
       </main>
 
       {/* Fixed Bottom */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/85 p-4 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-black/40 p-4 backdrop-blur-xl">
         <Button
           type="submit"
           form="create-form"
-          className="mx-auto flex h-12 w-full max-w-3xl gap-2 rounded-2xl text-base font-bold shadow-xl shadow-primary/20"
+          className="mx-auto flex h-13 w-full max-w-3xl gap-2 rounded-2xl border-2 border-emerald-300/40 bg-gradient-to-b from-emerald-500 to-emerald-700 text-base font-black uppercase tracking-wide text-white shadow-[0_14px_40px_-10px_rgba(16,185,129,0.7)] ring-1 ring-inset ring-white/25 hover:from-emerald-400 hover:to-emerald-600"
           size="lg"
           disabled={isSubmitting}
         >
