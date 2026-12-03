@@ -67,7 +67,7 @@ function QRScannerModal({
   };
 
   const modal = (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#052e1b]/95 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--felt-to)]/95 backdrop-blur-sm">
       <div className="relative flex items-center justify-between px-4 py-4">
         <div className="flex flex-col items-start gap-1">
           <span className="flex items-center gap-2 text-sm font-bold text-white">
@@ -227,7 +227,7 @@ export default function Home() {
   // Trong khi đang kiểm tra → hiện màn splash mờ để tránh flash UI
   if (resumeState === "checking") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#052e1b]">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--felt-to)]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
       </div>
     );
@@ -237,7 +237,7 @@ export default function Home() {
     <div className="relative min-h-dvh overflow-hidden px-4 py-8 sm:px-6">
       {/* ── Nền nhung bàn xanh Tiến Lên ── */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
         <div className="absolute left-1/2 top-[38%] h-80 w-80 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
         <span className="absolute left-[4%] top-[16%] text-[7rem] font-black leading-none text-white/[0.05]">
@@ -338,7 +338,7 @@ export default function Home() {
           </button>
 
           {/* Nhập mã thủ công */}
-          <div className="rounded-3xl border border-white/15 bg-black/30 p-4 shadow-2xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+          <div className="rounded-3xl border border-white/15 bg-black/30 p-4 shadow-2xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
             <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">
               <Hash className="size-3.5 text-amber-300" />
               Hoặc nhập mã phòng

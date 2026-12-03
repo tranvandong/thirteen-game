@@ -133,6 +133,10 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Nền nhung bàn Tiến Lên (light) */
+  --felt-from: #166534;
+  --felt-mid: #14532d;
+  --felt-to: #052e1b;
 }
 
 .dark {
@@ -167,6 +171,10 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  /* Nền nhung bàn Tiến Lên (dark — tối sâu hơn) */
+  --felt-from: #0d3120;
+  --felt-mid: #072013;
+  --felt-to: #020a06;
 }
 
 @layer base {
@@ -227,5 +235,32 @@ body {
 
 .animate-card-float {
   animation: card-float 5.5s ease-in-out infinite;
+}
+
+/* ── Nền nhung bàn xanh Tiến Lên (light: xanh felt, dark: tối hơn) ── */
+.felt-bg {
+  background: radial-gradient(
+    130% 100% at 50% 0%,
+    #166534 0%,
+    #14532d 45%,
+    #052e1b 100%
+  );
+}
+
+.dark .felt-bg {
+  background: radial-gradient(
+    130% 100% at 50% 0%,
+    #10261c 0%,
+    #0a1a13 45%,
+    #030b08 100%
+  );
+}
+
+.felt-base {
+  background-color: #052e1b;
+}
+
+.dark .felt-base {
+  background-color: #030b08;
 }
 

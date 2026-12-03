@@ -123,7 +123,7 @@ clientLoader.hydrate = true as const;
 
 export function HydrateFallback() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#052e1b]">
+    <div className="flex min-h-dvh items-center justify-center bg-[var(--felt-to)]">
       <div className="flex flex-col items-center gap-4">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
         <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-amber-300/80">
@@ -244,7 +244,7 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-10">
       {/* ── Nền nhung bàn xanh Tiến Lên ── */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
         <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-3xl" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
         <span className="absolute left-[4%] top-[16%] text-[7rem] font-black leading-none text-white/[0.05]">
@@ -272,7 +272,7 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
         </h1>
 
         {/* Mã phòng */}
-        <div className="flex items-center gap-3 rounded-full border border-amber-300/30 bg-black/30 px-5 py-2.5 shadow-lg ring-1 ring-inset ring-white/10 backdrop-blur">
+        <div className="flex items-center gap-3 rounded-full border border-amber-300/30 bg-black/30 px-5 py-2.5 shadow-lg ring-1 ring-inset ring-white/10 backdrop-blur dark:bg-black/50">
           <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300/80">
             Phòng
           </span>
@@ -282,7 +282,7 @@ export default function JoinPage({ loaderData }: Route.ComponentProps) {
         </div>
 
         {/* Trạng thái */}
-        <div className="w-full rounded-3xl border border-white/15 bg-black/30 p-6 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+        <div className="w-full rounded-3xl border border-white/15 bg-black/30 p-6 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
           {status === "error" ? (
             <div className="flex animate-in flex-col items-center gap-4 text-center fade-in duration-300">
               <div className="flex size-14 items-center justify-center rounded-3xl bg-red-500/15 ring-1 ring-red-400/30">

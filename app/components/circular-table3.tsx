@@ -547,7 +547,7 @@ export function CircularTable3({
       {khapWinner && (
         <div className="flex items-center justify-center gap-2 mt-4">
           {khapWinner && khapCount > 0 && (
-            <div className="flex items-center gap-2 rounded-2xl border border-emerald-300/30 bg-black/30 px-4 py-2 ring-1 ring-inset ring-white/10 backdrop-blur">
+            <div className="flex items-center gap-2 rounded-2xl border border-emerald-300/30 bg-black/30 px-4 py-2 ring-1 ring-inset ring-white/10 backdrop-blur dark:bg-black/50">
               <Flame className="size-5 text-emerald-300" />
               <span className="text-base font-bold text-emerald-300">
                 Khạp x{khapCount * accumulated.khap}

@@ -61,7 +61,7 @@ function parseIntField(data: FormData, key: string, fallback: number): number {
 
 /** Thẻ kính mờ dùng chung cho các panel trên nền nhung xanh */
 const PANEL_CLASS =
-  "overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md";
+  "overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50";
 
 // ── Server Action ─────────────────────────────────────────────
 
@@ -359,7 +359,7 @@ export default function CreateSession() {
     <div className="relative min-h-dvh overflow-hidden pb-28">
       {/* ── Nền nhung bàn xanh Tiến Lên ── */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
         <div className="absolute right-[-8%] top-[28%] h-80 w-80 rounded-full bg-amber-400/10 blur-3xl" />
         <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/50 to-transparent" />
         <span className="absolute left-[3%] top-[14%] text-[7rem] font-black leading-none text-white/[0.04]">
@@ -398,7 +398,7 @@ export default function CreateSession() {
 
       <main className="relative mx-auto grid max-w-3xl gap-4 px-4 py-5">
         {/* Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-amber-300/25 bg-gradient-to-br from-emerald-800/70 via-emerald-900/60 to-emerald-950/70 p-5 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+        <section className="relative overflow-hidden rounded-3xl border border-amber-300/25 bg-gradient-to-br from-emerald-800/70 via-emerald-900/60 to-emerald-950/70 p-5 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:from-emerald-950/70 dark:via-emerald-950/60 dark:to-black/70">
           <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-400/15 blur-3xl" />
           <div className="absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-emerald-400/10 blur-3xl" />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -204,7 +204,7 @@ export default function MatchPage() {
 
   if (!m.isReady) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#052e1b]">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[var(--felt-to)]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-300/80">
           Đang tải dữ liệu phòng...
@@ -218,7 +218,7 @@ export default function MatchPage() {
       <main className="relative mx-auto flex w-full max-w-3xl flex-col px-2 py-2 sm:px-4">
         {/* ── Nền nhung bàn xanh Tiến Lên ── */}
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl">
-          <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,#166534_0%,#14532d_45%,#052e1b_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
           <div className="absolute right-[-8%] top-[22%] h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
           <span className="absolute left-[2%] top-[6%] text-[6rem] font-black leading-none text-white/[0.04]">
             ♠
@@ -243,7 +243,7 @@ export default function MatchPage() {
           style={{
             background: heatBackground(m.totalScore),
           }}
-          className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md"
+          className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50"
         >
           <div className="relative px-2 py-3">
             <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-emerald-400/20 blur-3xl" />
