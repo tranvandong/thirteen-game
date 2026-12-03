@@ -566,15 +566,15 @@ export default function SessionLayout() {
         to={tab.to}
         className={`group flex min-w-0 w-full flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition-all ${
           active
-            ? "bg-primary/10 text-primary"
-            : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            ? "bg-amber-400/10 text-amber-300"
+            : "text-white/55 hover:bg-white/10 hover:text-white"
         }`}
       >
         <span
           className={`flex size-9 items-center justify-center rounded-2xl transition-all ${
             active
-              ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
-              : "bg-transparent group-hover:bg-background/70"
+              ? "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-lg shadow-amber-500/30"
+              : "bg-transparent group-hover:bg-white/10"
           }`}
         >
           <Icon
@@ -596,34 +596,34 @@ export default function SessionLayout() {
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-48 bg-gradient-to-b from-primary/10 to-transparent" />
 
         {/* Header */}
-        <header className="sticky top-0 border-b border-border/70 bg-background/10 backdrop-blur-xs">
-          <div className="mx-auto flex min-h-16 max-w-[430px] items-center bg-background/50 justify-between gap-2 px-3 py-2 sm:max-w-lg sm:px-4">
+        <header className="sticky top-0 z-30 border-b border-amber-300/20 bg-[var(--felt-to)]/75 backdrop-blur-xl">
+          <div className="mx-auto flex min-h-16 max-w-[430px] items-center justify-between gap-2 px-3 py-2 sm:max-w-lg sm:px-4">
             <Link
               to="/"
-              className="group flex min-w-0 items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-primary/5"
+              className="group flex min-w-0 items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/10"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-4 text-primary-foreground shadow-lg shadow-primary/20 transition group-hover:scale-[1.03]">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-lg shadow-amber-500/25 ring-1 ring-amber-200/40 transition group-hover:scale-[1.03]">
                 <Spade className="size-5" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-black text-foreground">
+                <p className="truncate text-sm font-black uppercase tracking-wide text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]">
                   Thirteen Game
                 </p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate font-mono text-[11px] font-bold text-amber-300/90">
                   Phòng {session?.code ?? "realtime"}
                 </p>
               </div>
             </Link>
 
-            <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border/70 bg-card/70 p-1 shadow-sm">
+            <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-white/15 bg-white/10 p-1 shadow-lg ring-1 ring-inset ring-white/10">
               {!confirmLeave ? (
                 <>
-                  <ModeToggle />
+                  <ModeToggle className="h-9 w-9 rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
                   <button
                     // onClick={handleLeaveRoom}
                     onClick={() => setConfirmLeave(true)}
                     disabled={isLeaving}
-                    className="flex size-9 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
                     title="Thoát phòng"
                   >
                     <LucideLogOut className="size-5" />
@@ -635,6 +635,7 @@ export default function SessionLayout() {
                     variant="outline"
                     size="sm"
                     onClick={() => setConfirmLeave(false)}
+                    className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                   >
                     <IterationCw /> Hủy
                   </Button>
@@ -656,8 +657,9 @@ export default function SessionLayout() {
         <Toaster />
 
         {/* Mobile-first Bottom Tab Bar: 5 equal columns */}
-        <nav className="fixed inset-x-0 bottom-0 border-t border-border/70 bg-background/92 px-2 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_50px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
-          <div className="mx-auto grid w-full max-w-[430px] grid-cols-5 items-end justify-center gap-0.5 px-1.5 sm:max-w-lg sm:px-0">
+        <nav className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-black/30 px-2 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl supports-[backdrop-filter]:bg-black/45 dark:bg-black/40">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/40 to-transparent" />
+          <div className="relative mx-auto grid w-full max-w-[430px] grid-cols-5 items-end justify-center gap-0.5 px-1.5 sm:max-w-lg sm:px-0">
             {leftTabs.map((tab) => (
               <TabItem key={tab.to} tab={tab} />
             ))}
@@ -667,17 +669,17 @@ export default function SessionLayout() {
               <Link
                 to={centerTab.to}
                 aria-label="Ván Đấu"
-                className={`relative flex items-center justify-center size-14 rounded-full border-[5px] border-background shadow-xl transition-all active:scale-95 ${
+                className={`relative flex items-center justify-center size-14 rounded-full border-4 border-[var(--felt-to)] shadow-xl transition-all active:scale-95 ${
                   isCenterActive
-                    ? "bg-gradient-to-br from-primary to-chart-4 text-primary-foreground shadow-2xl shadow-primary/35"
-                    : "bg-primary text-primary-foreground shadow-xl shadow-primary/30"
+                    ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-[0_10px_35px_-5px_rgba(16,185,129,0.8)] ring-2 ring-emerald-300/40"
+                    : "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-[0_10px_30px_-8px_rgba(16,185,129,0.6)]"
                 }`}
               >
                 <Swords className="size-6" />
               </Link>
               <span
-                className={`mt-1 w-full truncate text-center text-[10px] font-semibold ${
-                  isCenterActive ? "text-primary" : "text-muted-foreground"
+                className={`mt-1 w-full truncate text-center text-[10px] font-bold ${
+                  isCenterActive ? "text-amber-300" : "text-white/55"
                 }`}
               >
                 {centerTab.label}
