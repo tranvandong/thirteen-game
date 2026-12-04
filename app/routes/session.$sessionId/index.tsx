@@ -98,27 +98,27 @@ function formatScore(score: number) {
 function scoreTone(score: number) {
   if (score > 0) {
     return {
-      text: "text-chart-2",
-      bg: "bg-chart-2/15",
-      border: "border-chart-2/20",
-      ring: "ring-chart-2/15",
+      text: "text-emerald-200",
+      bg: "bg-emerald-400/15",
+      border: "border-emerald-300/30",
+      ring: "ring-emerald-300/20",
     };
   }
 
   if (score < 0) {
     return {
-      text: "text-destructive",
-      bg: "bg-destructive/10",
-      border: "border-destructive/20",
-      ring: "ring-destructive/10",
+      text: "text-red-300",
+      bg: "bg-red-500/15",
+      border: "border-red-400/30",
+      ring: "ring-red-400/20",
     };
   }
 
   return {
-    text: "text-muted-foreground",
-    bg: "bg-muted/40",
-    border: "border-border/70",
-    ring: "ring-muted/10",
+    text: "text-white/75",
+    bg: "bg-white/10",
+    border: "border-white/20",
+    ring: "ring-white/10",
   };
 }
 
@@ -191,39 +191,39 @@ function ScoreRow({
       className={cn(
         "flex items-center gap-3 rounded-2xl border p-3 transition-all",
         score > 0
-          ? "border-primary/25 bg-primary/8 shadow-sm shadow-primary/10"
+          ? "border-emerald-300/25 bg-emerald-400/10 shadow-sm shadow-emerald-500/10"
           : score === 0
-            ? "border-border/70 bg-card/70"
-            : "border-destructive/25 bg-destructive/8 shadow-sm shadow-destructive/10",
+            ? "border-white/15 bg-white/[0.06]"
+            : "border-red-400/25 bg-red-500/10 shadow-sm shadow-red-500/10",
       )}
     >
       <div
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-xl font-black",
+          "flex size-7 shrink-0 items-center justify-center rounded-xl font-black text-white",
           score > 0
-            ? "bg-primary text-primary-foreground"
+            ? "bg-emerald-500 shadow-md shadow-emerald-500/30"
             : score === 0
-              ? "text-muted-foreground bg-muted/40 border-border/70 ring-muted/10"
-              : "bg-destructive/80 text-primary-foreground",
+              ? "bg-white/10 ring-1 ring-white/20 text-white/70"
+              : "bg-red-500 shadow-md shadow-red-500/30",
         )}
       >
         {rank + 1}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-black text-foreground text-base">
+        <p className="truncate font-black text-white text-base">
           {player.playerName.toUpperCase()}
         </p>
       </div>
       {player.initialScore > 0 && (
         <div className="relative inline-flex items-center justify-center">
-          <Shield className="size-8 text-muted-foreground" />
-          <span className="absolute text-[9px] font-bold text-muted-foreground leading-none">
+          <Shield className="size-8 text-white/35" />
+          <span className="absolute text-[9px] font-bold text-white/70 leading-none">
             {player.initialScore}
           </span>
         </div>
       )}
       {/* Hệ số nhân điểm tổng (lưu trong game_configs, thiết lập khi tạo phòng, mặc định 3) */}
-      <span className="text-gray-500">
+      <span className="text-white/50">
         {score * multiplier}
       </span>
       <ScorePill score={score} />
@@ -233,12 +233,12 @@ function ScoreRow({
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 bg-muted/30 p-8 text-center">
-      <div className="mb-4 flex size-14 items-center justify-center rounded-3xl bg-primary/10 text-primary">
+    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-white/20 bg-white/[0.06] p-8 text-center">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-3xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
         <Trophy className="size-7" />
       </div>
-      <p className="font-black text-foreground">Chưa có người chơi nào</p>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+      <p className="font-black text-white">Chưa có người chơi nào</p>
+      <p className="mt-1 text-sm leading-6 text-white/55">
         Bảng điểm sẽ xuất hiện ngay khi người chơi được thêm vào phòng.
       </p>
     </div>
@@ -574,11 +574,16 @@ export default function SessionScoreboard({
   return (
     <main className="mx-auto max-w-3xl px-4 py-4 pb-32">
       {/* Ranking list */}
-      <Card className="overflow-hidden border-border/70 shadow-sm">
+      <Card className="overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Xếp hạng hiện tại</CardTitle>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
+                <Trophy className="size-4.5" />
+              </div>
+              <CardTitle className="text-base text-white">
+                Xếp hạng hiện tại
+              </CardTitle>
             </div>
             <div className="flex items-center gap-1">
               <Button
@@ -587,6 +592,7 @@ export default function SessionScoreboard({
                 onClick={handleDownload}
                 disabled={isExporting}
                 title="Tải ảnh bảng xếp hạng xuống"
+                className="text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <Download
                   className={cn("size-4", isExporting && "animate-pulse")}
@@ -598,6 +604,7 @@ export default function SessionScoreboard({
                 onClick={handleShare}
                 disabled={isExporting}
                 title="Chia sẻ bảng xếp hạng"
+                className="text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <Share2 className="size-4" />
               </Button>

@@ -53,7 +53,6 @@ import {
 } from "~/lib/socket.client";
 import { createFingerprint } from "~/helpers/fingerprint.helper";
 import { Background } from "~/components/background";
-import { PlayingCard } from "~/components/playing-cards";
 import { Button } from "~/components/ui/button";
 import { Toaster } from "~/components/ui/toaster";
 import {
@@ -595,27 +594,27 @@ export default function SessionLayout() {
         {/* <div className="bg-fixed"></div> */}
         <Background />
 
-        {/* ── Nền nhung bàn xanh Tiến Lên + quân bài watermark (dùng chung) ── */}
+        {/* ── Nền nhung bàn xanh Tiến Lên + watermark nước cơ/rô/chuồng/bích ── */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
-          <div className="absolute -left-8 top-28 -rotate-[18deg] opacity-[0.16]">
-            <PlayingCard rank="A" suit="♠" />
-          </div>
-          <div className="absolute -right-10 top-44 rotate-[14deg] opacity-[0.12] blur-[1px]">
-            <PlayingCard rank="K" suit="♥" />
-          </div>
-          <div className="absolute left-[10%] top-[46%] rotate-[24deg] opacity-[0.10]">
-            <PlayingCard rank="Q" suit="♦" />
-          </div>
-          <div className="absolute right-[4%] top-[60%] -rotate-[10deg] opacity-[0.14] blur-[1px]">
-            <PlayingCard rank="J" suit="♣" />
-          </div>
-          <div className="absolute left-[4%] bottom-[16%] rotate-[10deg] opacity-[0.12]">
-            <PlayingCard rank="10" suit="♠" />
-          </div>
-          <div className="absolute -right-6 bottom-[6%] -rotate-[22deg] opacity-[0.10]">
-            <PlayingCard rank="9" suit="♥" />
-          </div>
+          <span className="absolute -left-4 top-24 -rotate-12 text-[9rem] font-black leading-none text-white/[0.07] blur-[2px]">
+            ♠
+          </span>
+          <span className="absolute -right-6 top-[38%] rotate-12 text-[7rem] font-black leading-none text-red-200/[0.08] blur-[2px]">
+            ♥
+          </span>
+          <span className="absolute left-[8%] top-[58%] -rotate-6 text-[8rem] font-black leading-none text-red-200/[0.07] blur-[2px]">
+            ♦
+          </span>
+          <span className="absolute right-[6%] bottom-[14%] rotate-12 text-[10rem] font-black leading-none text-white/[0.07] blur-[2px]">
+            ♣
+          </span>
+          <span className="absolute left-[2%] bottom-[4%] rotate-6 text-[6rem] font-black leading-none text-white/[0.06] blur-[2px]">
+            ♠
+          </span>
+          <span className="absolute right-[30%] top-[8%] -rotate-12 text-[6rem] font-black leading-none text-red-200/[0.06] blur-[2px]">
+            ♥
+          </span>
           <div className="absolute left-1/2 top-[32%] h-96 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
           <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/40 to-transparent" />
         </div>
