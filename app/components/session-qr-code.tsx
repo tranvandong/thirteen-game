@@ -69,14 +69,14 @@ export function SessionQRCode() {
   if (!session) return null;
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-border/70 bg-card p-5 shadow-sm relative z-0">
+    <div className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 p-5 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50 relative z-0">
       <div className="flex flex-col items-center gap-5">
-        <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+        <div className="flex items-center gap-2 text-sm font-bold text-white/70">
           <QrCode className="size-4 text-chart-4" />
           Chia sẻ phòng chơi
         </div>
 
-        <div className="flex flex-col items-center gap-3 rounded-3xl border bg-background p-5 shadow-sm">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-white/20 bg-white p-5 shadow-lg">
           <div
             className={cn(
               "relative transition-opacity duration-300",
@@ -86,7 +86,7 @@ export function SessionQRCode() {
             <canvas ref={canvasRef} className="rounded-2xl" />
 
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="flex size-10 items-center justify-center rounded-xl border bg-background shadow-sm">
+              <div className="flex size-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 shadow-sm">
                 <span className="text-lg">
                   <Spade/>
                 </span>
@@ -96,22 +96,22 @@ export function SessionQRCode() {
 
           {!qrReady && (
             <div
-              className="absolute inset-5 rounded-2xl bg-muted animate-pulse"
+              className="absolute inset-5 rounded-2xl bg-white/10 animate-pulse"
               style={{ width: 240, height: 240 }}
             />
           )}
 
           <div className="flex flex-col items-center gap-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
               Mã phòng
             </p>
-            <p className="font-mono text-2xl font-black tracking-[0.24em] text-foreground">
+            <p className="font-mono text-2xl font-black tracking-[0.24em] text-amber-300">
               {session.code}
             </p>
           </div>
         </div>
 
-        <p className="break-all text-center text-xs text-muted-foreground">
+        <p className="break-all text-center text-xs text-white/60">
           {joinUrl || `Tham gia qua mã phòng: ${session.code}`}
         </p>
 
@@ -140,7 +140,7 @@ export function SessionQRCode() {
           </Button>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-center text-xs text-white/60">
           Quét QR hoặc gửi link để mời người khác vào phòng
         </p>
       </div>

@@ -82,7 +82,7 @@ export function DiamondTable({
     >
       {/* Hub giữa */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="flex size-full items-center justify-center rounded-full border border-border/60 bg-card/80 text-muted-foreground shadow-inner sm:size-12">
+        <div className="flex size-full items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/70 shadow-inner sm:size-12">
           <span className="text-xl font-black sm:text-2xl">♠</span>
         </div>
       </div>
@@ -113,7 +113,7 @@ export function DiamondTable({
                     onMoveSeat?.(p.id, "right");
                   }}
                   title="Chuyển sang phải"
-                  className="absolute right-0 top-1/2 z-20 flex size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="absolute right-0 top-1/2 z-20 flex size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/70 shadow-sm transition-colors hover:bg-white/20 hover:text-white"
                 >
                   <ChevronRight className="size-3.5" />
                 </button>
@@ -124,7 +124,7 @@ export function DiamondTable({
                     onMoveSeat?.(p.id, "left");
                   }}
                   title="Chuyển sang trái"
-                  className="absolute left-0 top-1/2 z-20 flex size-6 -translate-y-1/2 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="absolute left-0 top-1/2 z-20 flex size-6 -translate-y-1/2 -translate-x-1/2 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/70 shadow-sm transition-colors hover:bg-white/20 hover:text-white"
                 >
                   <ChevronLeft className="size-3.5" />
                 </button>
@@ -141,7 +141,7 @@ export function DiamondTable({
                     onMoveSeat?.(p.id, "up");
                   }}
                   title="Chuyển lên trên"
-                  className="absolute left-1/2 top-0 z-20 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="absolute left-1/2 top-0 z-20 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/70 shadow-sm transition-colors hover:bg-white/20 hover:text-white"
                 >
                   <ChevronUp className="size-3.5" />
                 </button>
@@ -152,7 +152,7 @@ export function DiamondTable({
                     onMoveSeat?.(p.id, "down");
                   }}
                   title="Chuyển xuống dưới"
-                  className="absolute bottom-0 left-1/2 z-20 flex size-6 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="absolute bottom-0 left-1/2 z-20 flex size-6 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/70 shadow-sm transition-colors hover:bg-white/20 hover:text-white"
                 >
                   <ChevronDown className="size-3.5" />
                 </button>
@@ -166,19 +166,19 @@ export function DiamondTable({
                 }
               }}
               className={[
-                "flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-3 py-3 text-center shadow-sm transition-colors bg-card/10",
+                "flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-3 py-3 text-center shadow-sm transition-colors bg-white/[0.05]",
                 isTaken
-                  ? "cursor-not-allowed border-border/70 bg-muted/40 opacity-60"
+                  ? "cursor-not-allowed border-white/10 bg-white/10 opacity-60"
                   : isMe
                     ? "border-primary bg-primary/10"
-                    : "border-border/70 hover:border-primary/40 hover:bg-primary/5",
+                    : "border-white/10 hover:border-amber-300/40 hover:bg-white/10",
               ].join(" ")}
             >
               {isMe && (
                 <CheckCircle2 className="absolute top-1.5 right-1.5 size-6 text-primary" />
               )}
               {loadingPlayerId === p.id && (
-                <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-background/60">
+                <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/60">
                   <Loader2 className="size-5 animate-spin text-primary" />
                 </div>
               )}
@@ -187,12 +187,12 @@ export function DiamondTable({
                   "flex size-12 items-center justify-center rounded-full text-base font-black opacity-90",
                   isMe
                     ? "bg-primary/40 text-primary-foreground"
-                    : "bg-muted/40 text-foreground",
+                    : "bg-white/10 text-white",
                 ].join(" ")}
               >
                 {initials(p.name)}
               </div>
-              <span className="w-full truncate text-sm font-semibold leading-tight">
+              <span className="w-full truncate text-sm font-semibold leading-tight text-white">
                 {p.name}
               </span>
               {showScore && score !== undefined && (
@@ -203,7 +203,7 @@ export function DiamondTable({
                       ? "text-chart-2"
                       : score < 0
                         ? "text-destructive"
-                        : "text-muted-foreground",
+                        : "text-white/60",
                   ].join(" ")}
                 >
                   {score > 0 ? `+${score}` : score}

@@ -173,24 +173,24 @@ function formatScore(score: number) {
 function scoreTone(score: number) {
   if (score > 0) {
     return {
-      text: "text-chart-2",
-      bg: "bg-chart-2/10",
-      border: "border-chart-2/20",
+      text: "text-emerald-300",
+      bg: "bg-emerald-400/15",
+      border: "border-emerald-300/30",
     };
   }
 
   if (score < 0) {
     return {
-      text: "text-destructive",
-      bg: "bg-destructive/10",
-      border: "border-destructive/20",
+      text: "text-red-300",
+      bg: "bg-red-500/15",
+      border: "border-red-400/30",
     };
   }
 
   return {
-    text: "text-muted-foreground",
-    bg: "bg-muted/40",
-    border: "border-border",
+    text: "text-white/70",
+    bg: "bg-white/10",
+    border: "border-white/20",
   };
 }
 
@@ -304,9 +304,9 @@ function RoundDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="">
+      <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
         <DialogHeader>
-          <DialogTitle className="text-lg font-black uppercase">
+          <DialogTitle className="text-lg font-black uppercase text-white">
             ván {round.roundNo}
           </DialogTitle>
         </DialogHeader>
@@ -347,8 +347,8 @@ function RoundDetailDialog({
                   isNhotter
                     ? "border-chart-2/40 bg-chart-2/5"
                     : isNhotVictim
-                      ? "border-destructive/40 bg-destructive/5"
-                      : "border-border/60 bg-muted/30",
+                      ? "border-red-400/40 bg-red-500/10"
+                      : "border-white/15 bg-white/[0.06]",
                 ].join(" ")}
               >
                 <div className="flex items-center justify-between gap-1 w-full">
@@ -373,7 +373,7 @@ function RoundDetailDialog({
                         "-"
                       )}
                     </div>
-                    <p className="truncate text-base font-black text-foreground uppercase">
+                    <p className="truncate text-base font-black text-white uppercase">
                       {player?.name ?? "—"}
                     </p>
                   </div>
@@ -447,21 +447,21 @@ function RoundTable({
   onSelectRound: (round: HistoryLoaderData["rounds"][number]) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+    <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
       <div className="h-[65vh] overflow-y-auto z-0 relative">
         <table className="w-full table-fixed caption-bottom text-sm">
           <thead>
-            <tr className="border-b border-border/70 bg-muted/70">
+            <tr className="border-b border-white/15 bg-white/10">
               {/* ✅ sticky trực tiếp trên <th>, không phải <thead> hay <tr> */}
-              <th className="sticky top-0 z-20 w-12 bg-muted/70 p-2 text-center text-[10px] font-black uppercase tracking-wide backdrop-blur-sm">
+              <th className="sticky top-0 z-20 w-12 bg-white/10 p-2 text-center text-[10px] font-black uppercase tracking-wide text-white/80 backdrop-blur-sm">
                 Ván
               </th>
               {players.map((player) => (
                 <th
                   key={player.id}
-                  className="sticky top-0 z-20 bg-muted/70 p-2 text-center backdrop-blur-sm"
+                  className="sticky top-0 z-20 bg-white/10 p-2 text-center backdrop-blur-sm"
                 >
-                  <span className="max-w-full truncate font-black text-foreground uppercase">
+                  <span className="max-w-full truncate font-black text-white uppercase">
                     {player.shortName}
                   </span>
                 </th>
@@ -477,8 +477,8 @@ function RoundTable({
                   key={round.id}
                   onClick={() => onSelectRound(round)}
                   className={[
-                    "cursor-pointer border-b border-border/50 transition-colors hover:bg-primary/10",
-                    idx % 2 === 1 ? "bg-muted/30" : "bg-transparent",
+                    "cursor-pointer border-b border-white/10 transition-colors hover:bg-white/10",
+                    idx % 2 === 1 ? "bg-white/[0.04]" : "bg-transparent",
                   ].join(" ")}
                 >
                   <td className="w-12 p-2 text-center">
@@ -496,7 +496,7 @@ function RoundTable({
                       className={[
                         "inline-flex size-4 items-center justify-center text-sm font-black leading-[normal]",
                         isBonusRound
-                          ? "border-b-2 pb-0.5 border-foreground text-foreground"
+                          ? "border-b-2 pb-0.5 border-white text-white"
                           : "",
                       ].join(" ")}
                     >
@@ -517,15 +517,15 @@ function RoundTable({
           </tbody>
 
           <tfoot>
-            <tr className="border-t border-border/80 bg-muted/70 font-bold">
+            <tr className="border-t border-white/15 bg-white/10 font-bold">
               {/* ✅ sticky bottom trực tiếp trên <td> */}
-              <td className="sticky bottom-0 z-20 w-12 bg-muted/70 p-2 text-center text-[10px] uppercase tracking-wide text-muted-foreground backdrop-blur-sm">
+              <td className="sticky bottom-0 z-20 w-12 bg-white/10 p-2 text-center text-[10px] uppercase tracking-wide text-white/70 backdrop-blur-sm">
                 Tổng
               </td>
               {players.map((player, index) => (
                 <td
                   key={player.id}
-                  className="sticky bottom-0 z-20 bg-muted/70 p-2 text-center backdrop-blur-sm"
+                  className="sticky bottom-0 z-20 bg-white/10 p-2 text-center backdrop-blur-sm"
                 >
                   <ScorePill score={playerTotals[index] ?? 0} />
                 </td>
@@ -598,11 +598,11 @@ export default function HistoryPage() {
       <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col overflow-hidden">
         <div className="shrink-0 pb-3">
           <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="flex size-8 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
               <History className="size-4" />
             </div>
             <div>
-              <h1 className="text-base font-bold text-foreground">
+              <h1 className="text-base font-black uppercase tracking-wide text-white">
                 Lịch sử ván đấu
               </h1>
             </div>
@@ -612,26 +612,26 @@ export default function HistoryPage() {
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden h-full">
           {players.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-              <div className="flex size-14 items-center justify-center rounded-3xl bg-muted text-muted-foreground">
+              <div className="flex size-14 items-center justify-center rounded-3xl bg-white/10 text-white/70">
                 <History className="size-6" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">
+                <p className="font-semibold text-white">
                   Chưa có người chơi
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-white/60">
                   Vui lòng thêm người chơi để bắt đầu ghi lịch sử.
                 </p>
               </div>
             </div>
           ) : rounds.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-              <div className="flex size-14 items-center justify-center rounded-3xl bg-primary/10 text-primary">
+              <div className="flex size-14 items-center justify-center rounded-3xl bg-white/10 text-white/70">
                 <History className="size-6" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">Chưa có ván nào</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="font-semibold text-white">Chưa có ván nào</p>
+                <p className="text-sm text-white/60">
                   Hoàn tất ván đầu tiên để xem lịch sử điểm tại đây.
                 </p>
               </div>

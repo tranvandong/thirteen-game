@@ -539,10 +539,10 @@ export default function SettingsPage() {
     <main className="p-4 flex flex-col gap-4">
       {/* Header */}
       <div className="flex items-center gap-2 pt-1">
-        <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
+        <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
           <Settings className="size-4" />
         </div>
-        <h1 className="text-lg font-semibold">Cấu hình</h1>
+        <h1 className="text-lg font-black uppercase tracking-wide text-white">Cấu hình</h1>
       </div>
 
       <SessionQRCode />
@@ -550,10 +550,10 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Vị trí chỗ ngồi (tất cả người tham gia đều chỉnh được)              */}
       {/* ------------------------------------------------------------------ */}
-      <Card>
+      <Card className="rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
+          <CardTitle className="flex items-center gap-2 text-white">
+            <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
               <Settings className="size-4" />
             </div>
             Vị trí chỗ ngồi
@@ -598,10 +598,10 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Người tham gia                                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card>
+      <Card className="rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
+          <CardTitle className="flex items-center gap-2 text-white">
+            <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
               <Users className="size-4" />
             </div>
             Người tham gia ({participantsWithPlayer.length})
@@ -620,19 +620,19 @@ export default function SettingsPage() {
                   className={[
                     "flex items-center justify-between p-3 rounded-lg",
                     participant.role === "owner"
-                      ? "bg-primary/10 border border-primary/20"
-                      : "bg-muted",
+                      ? "bg-amber-400/10 border border-amber-300/30"
+                      : "bg-white/[0.06]",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex items-center justify-center size-9 rounded-full bg-background shrink-0">
-                      <Users className="size-4 text-muted-foreground" />
+                    <div className="flex items-center justify-center size-9 rounded-full bg-white/10 ring-1 ring-inset ring-white/15 shrink-0">
+                      <Users className="size-4 text-white/60" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-sm truncate">
+                      <p className="font-medium text-sm truncate text-white">
                         {participant.displayName}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-white/60">
                         {participant.role === "owner"
                           ? "Chủ phòng"
                           : "Người chơi"}
@@ -642,12 +642,12 @@ export default function SettingsPage() {
 
                   <div className="flex items-center gap-2 shrink-0">
                     {selectedPlayer ? (
-                      <span className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-1 rounded-full font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs bg-emerald-400/15 text-emerald-300 px-2 py-1 rounded-full font-medium">
                         <CheckCircle2 className="size-3" />
                         {selectedPlayer.name}
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground italic">
+                      <span className="text-xs text-white/60 italic">
                         Chưa chọn
                       </span>
                     )}
@@ -662,7 +662,7 @@ export default function SettingsPage() {
                         }
                         disabled={isBusy || selectionLoadingPlayerId === participant.selectedPlayerId}
                         title="Đặt lại lựa chọn"
-                        className="flex items-center justify-center size-7 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+                        className="flex items-center justify-center size-7 rounded-full hover:bg-destructive/10 text-white/60 hover:text-destructive transition-colors disabled:opacity-50"
                       >
                         {selectionLoadingPlayerId === participant.selectedPlayerId ? (
                           <Loader2 className="size-3.5 animate-spin" />
@@ -682,7 +682,7 @@ export default function SettingsPage() {
                         }
                         disabled={isBusy || kickLoadingParticipantId === participant.id}
                         title="Đá khỏi phòng"
-                        className="flex items-center justify-center size-7 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+                        className="flex items-center justify-center size-7 rounded-full hover:bg-destructive/10 text-white/60 hover:text-destructive transition-colors disabled:opacity-50"
                       >
                         {kickLoadingParticipantId === participant.id ? (
                           <Loader2 className="size-3.5 animate-spin" />
@@ -702,13 +702,13 @@ export default function SettingsPage() {
       <FieldLabel htmlFor="switch-share">
         <Field orientation="horizontal" className="relative z-20">
           <FieldContent>
-            <FieldTitle className="flex items-center gap-2">
+            <FieldTitle className="flex items-center gap-2 text-white">
               <div className="flex items-center justify-center size-8 rounded-full bg-chart-4/20 text-chart-4">
                 <Wallpaper className="size-4" />
               </div>
               <span>Hiển thị hình nền</span>
             </FieldTitle>
-            <FieldDescription>
+            <FieldDescription className="text-white/60">
               Hình nền tự động thay đổi sau một thời gian.
               <Button
                 variant="ghost"
@@ -721,8 +721,8 @@ export default function SettingsPage() {
             {gameConfig?.showBackground && (
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Độ mờ</span>
-                  <span className="text-xs font-medium tabular-nums">
+                  <span className="text-xs text-white/60">Độ mờ</span>
+                  <span className="text-xs font-medium tabular-nums text-white">
                     {Math.round(backgroundOpacity * 100)}%
                   </span>
                 </div>
@@ -749,14 +749,14 @@ export default function SettingsPage() {
       <FieldLabel htmlFor="switch-share">
         <Field orientation="horizontal">
           <FieldContent>
-            <FieldTitle className="flex items-center gap-2">
+            <FieldTitle className="flex items-center gap-2 text-white">
               <div className="flex items-center justify-center size-8 rounded-full bg-chart-4/20 text-chart-4">
                 <Megaphone className="size-4" />
               </div>
               <span>Thông báo khạp sảnh</span>
             </FieldTitle>
-            <FieldDescription></FieldDescription>
-            <FieldDescription>
+            <FieldDescription className="text-white/60"></FieldDescription>
+            <FieldDescription className="text-white/60">
               Đọc số khạp, sảnh mỗi tích lũy mỗi khi bắt đầu ván đấu
             </FieldDescription>
           </FieldContent>
@@ -772,13 +772,13 @@ export default function SettingsPage() {
       <FieldLabel htmlFor="switch-share">
         <Field orientation="horizontal">
           <FieldContent>
-            <FieldTitle className="flex items-center gap-2">
+            <FieldTitle className="flex items-center gap-2 text-white">
               <div className="flex items-center justify-center size-8 rounded-full bg-chart-4/20 text-chart-4">
                 <Move className="size-4" />
               </div>
               <span>Bong bóng kéo thả</span>
             </FieldTitle>
-            <FieldDescription>
+            <FieldDescription className="text-white/60">
               Hiển thị nút bong bóng kéo thả để mở nhanh Nhốt bài / Chặt heo.
             </FieldDescription>
           </FieldContent>
@@ -811,11 +811,11 @@ export default function SettingsPage() {
               Kết thúc phiên chơi
             </button>
           ) : (
-            <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 flex flex-col gap-3">
-              <p className="text-sm font-semibold text-destructive text-center">
+            <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 flex flex-col gap-3">
+              <p className="text-sm font-semibold text-red-300 text-center">
                 Kết thúc phiên chơi?
               </p>
-              <p className="text-xs text-muted-foreground text-center leading-5">
+              <p className="text-xs text-white/60 text-center leading-5">
                 Toàn bộ người chơi sẽ bị đưa về trang chủ. Hành động này không
                 thể hoàn tác.
               </p>
@@ -823,7 +823,7 @@ export default function SettingsPage() {
                 <button
                   onClick={() => setShowFinishConfirm(false)}
                   disabled={isBusy}
-                  className="flex-1 h-10 rounded-xl border border-border text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
+                  className="flex-1 h-10 rounded-xl border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition-colors disabled:opacity-50"
                 >
                   Hủy
                 </button>
@@ -847,10 +847,10 @@ export default function SettingsPage() {
 
       {/* Dialog chỉnh sửa tên nhân vật */}
       <Dialog open={nameDialogOpen} onOpenChange={setNameDialogOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <DialogHeader>
-            <DialogTitle>Chỉnh sửa tên nhân vật</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-white">Chỉnh sửa tên nhân vật</DialogTitle>
+            <DialogDescription className="text-white/60">
               Sửa tên cho từng nhân vật. Thay đổi sẽ được lưu cho tất cả người
               chơi.
             </DialogDescription>
@@ -858,7 +858,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto">
             {players.map((player) => (
               <div key={player.id} className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">
+                <label className="text-xs font-medium text-white/60">
                   {postion[player.orderNo - 1]} - {player.name}
                 </label>
                 <input
@@ -871,7 +871,7 @@ export default function SettingsPage() {
                       [player.id]: e.target.value,
                     }))
                   }
-                  className="rounded-md border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
                 />
               </div>
             ))}
@@ -879,6 +879,7 @@ export default function SettingsPage() {
           <DialogFooter>
             <Button
               variant="outline"
+              className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               onClick={() => setNameDialogOpen(false)}
               disabled={isBusy}
             >
@@ -893,10 +894,10 @@ export default function SettingsPage() {
 
       {/* Dialog chỉnh sửa giáp */}
       <Dialog open={armorDialogOpen} onOpenChange={setArmorDialogOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <DialogHeader>
-            <DialogTitle>Chỉnh sửa giáp</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-white">Chỉnh sửa giáp</DialogTitle>
+            <DialogDescription className="text-white/60">
               Thêm hoặc sửa điểm giáp (điểm ban đầu) cho từng nhân vật. Thay đổi
               sẽ được lưu cho tất cả người chơi.
             </DialogDescription>
@@ -904,7 +905,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto">
             {players.map((player) => (
               <div key={player.id} className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground">
+                <label className="text-xs font-medium text-white/60">
                   {postion[player.orderNo - 1]} - {player.name}
                 </label>
                 <input
@@ -916,7 +917,7 @@ export default function SettingsPage() {
                       [player.id]: e.target.value,
                     }))
                   }
-                  className="rounded-md border bg-background px-2 py-1 text-sm text-right focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
                 />
               </div>
             ))}
@@ -924,6 +925,7 @@ export default function SettingsPage() {
           <DialogFooter>
             <Button
               variant="outline"
+              className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               onClick={() => setArmorDialogOpen(false)}
               disabled={isBusy}
             >
@@ -942,7 +944,7 @@ export default function SettingsPage() {
           if (!open) setKickTarget(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Đá {kickTarget?.name} khỏi phòng?

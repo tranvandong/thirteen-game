@@ -50,6 +50,10 @@ import {
   type ChartConfig,
 } from "~/components/ui/chart";
 
+// Card kính tối đồng bộ style game (nền felt của layout)
+const CHART_CARD_CLS =
+  "rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50";
+
 // ── Tiện ích hiển thị cho bảng Heo (chặt heo) ────────────────
 const AVATAR_CLS = [
   "bg-chart-1/15 text-chart-1",
@@ -77,7 +81,7 @@ function PigMiniStat({
       <div className={`text-sm font-bold tabular-nums ${colorText}`}>
         {value}
       </div>
-      <div className="mx-auto mt-1 h-1 w-7 rounded-full bg-muted">
+      <div className="mx-auto mt-1 h-1 w-7 rounded-full bg-white/10">
         <div
           className={`h-1 rounded-full ${colorBar}`}
           style={{ width: `${pct}%` }}
@@ -346,18 +350,18 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     return (
       <main className="p-4 flex flex-col gap-4 pb-6">
         <div className="flex items-center gap-2 pt-1">
-          <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
+          <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
             <BarChart2 className="size-4" />
           </div>
-          <h1 className="text-lg font-semibold">Biểu Đồ</h1>
+          <h1 className="text-lg font-black uppercase tracking-wide text-white">Biểu Đồ</h1>
         </div>
-        <Card>
+        <Card className={CHART_CARD_CLS}>
           <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <BarChart2 className="size-10 text-muted-foreground/50" />
-            <p className="text-sm font-medium text-foreground">
+            <BarChart2 className="size-10 text-white/40" />
+            <p className="text-sm font-medium text-white">
               Chưa có dữ liệu thống kê
             </p>
-            <p className="max-w-xs text-xs text-muted-foreground">
+            <p className="max-w-xs text-xs text-white/60">
               Hãy hoàn thành ít nhất một ván đấu để xem biểu đồ điểm tích lũy,
               xếp hạng và các chỉ số phụ.
             </p>
@@ -526,10 +530,10 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     <main className="p-4 flex flex-col gap-4 pb-6">
       {/* Header */}
       <div className="flex items-center gap-2 pt-1">
-        <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
+        <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
           <BarChart2 className="size-4" />
         </div>
-        <h1 className="text-lg font-semibold">Biểu Đồ</h1>
+        <h1 className="text-lg font-black uppercase tracking-wide text-white">Biểu Đồ</h1>
       </div>
 
       {/* ── KPI insights ── */}
@@ -537,7 +541,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
-            <Card key={k.label} className="border-border/70">
+            <Card key={k.label} className={CHART_CARD_CLS}>
               <CardContent className="flex items-center gap-3 p-3">
                 <div
                   className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${k.cls}`}
@@ -545,10 +549,10 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   <Icon className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <p className="text-[10px] uppercase tracking-wide text-white/60">
                     {k.label}
                   </p>
-                  <p className="truncate text-sm font-bold text-foreground">
+                  <p className="truncate text-sm font-bold text-white">
                     {k.name}
                   </p>
                   <p className={`text-xs font-semibold ${k.cls}`}>{k.value}</p>
@@ -560,10 +564,10 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* ── 0. Tổng điểm (nâng cấp từ chart cũ) ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Tổng điểm</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Tổng điểm</CardTitle>
+          <CardDescription className="text-white/60">
             Tổng điểm tích lũy của từng người chơi sau {roundCount} ván
           </CardDescription>
         </CardHeader>
@@ -590,22 +594,22 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="diem"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Tổng điểm toàn bàn: {totalPool} điểm
         </CardFooter>
       </Card>
 
       {/* ── 1. Điểm tích lũy (đã sửa: màu đồng bộ, hiện nhãn trục X) ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Điểm tích lũy</CardTitle>
-          <CardDescription>Điểm cộng dồn qua từng ván đấu</CardDescription>
+          <CardTitle className="text-white">Điểm tích lũy</CardTitle>
+          <CardDescription className="text-white/60">Điểm cộng dồn qua từng ván đấu</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={lineChartConfig} className="relative z-0">
@@ -640,16 +644,16 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             </LineChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Tổng {roundCount} ván đấu đã hoàn thành
         </CardFooter>
       </Card>
 
       {/* ── 2. Tỷ lệ xếp hạng (win-rate 100% stacked) ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Tỷ lệ xếp hạng</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Tỷ lệ xếp hạng</CardTitle>
+          <CardDescription className="text-white/60">
             Phần trăm các hạng đạt được trong tổng số ván tham gia
           </CardDescription>
         </CardHeader>
@@ -695,16 +699,16 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Chuẩn hóa theo số ván mỗi người tham gia
         </CardFooter>
       </Card>
 
       {/* ── 3. Điểm trung bình mỗi ván ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Điểm trung bình mỗi ván</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Điểm trung bình mỗi ván</CardTitle>
+          <CardDescription className="text-white/60">
             Tổng điểm chia cho số ván tham gia
           </CardDescription>
         </CardHeader>
@@ -731,13 +735,13 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="avg"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Trung bình toàn bàn:{" "}
           {avgData.length > 0
             ? `${
@@ -752,10 +756,10 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       </Card>
 
       {/* ── 4. Hồ sơ người chơi (radar) ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Hồ sơ người chơi</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Hồ sơ người chơi</CardTitle>
+          <CardDescription className="text-white/60">
             So sánh các chỉ số (chuẩn hóa 0–100): về nhất, top 2, điểm TB,
             thưởng
           </CardDescription>
@@ -792,10 +796,10 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       </Card>
 
       {/* ── 5. Xếp hạng qua các ván ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Xếp hạng qua các ván</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Xếp hạng qua các ván</CardTitle>
+          <CardDescription className="text-white/60">
             Số lần đạt hạng 1, 2, 3 và 4 của từng người chơi
           </CardDescription>
         </CardHeader>
@@ -822,7 +826,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="nhat"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
               <Bar dataKey="nhi" fill="var(--color-nhi)" radius={4}>
@@ -830,7 +834,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="nhi"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
               <Bar dataKey="ba" fill="var(--color-ba)" radius={4}>
@@ -838,7 +842,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="ba"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
               <Bar dataKey="tu" fill="var(--color-tu)" radius={4}>
@@ -846,13 +850,13 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="tu"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="flex flex-col gap-2 text-sm">
+        <CardFooter className="flex flex-col gap-2 text-sm text-white">
           <div className="flex gap-1 text-chart-2 text-sm">
             <TrendingUp className="size-4" />
             {topRank.name} dẫn đầu số lần về nhất ({topRank.nhat} lần)
@@ -865,14 +869,14 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       </Card>
 
       {/* ── 6a. Sảnh — số lượng thắng / thua ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="text-white">
             <span className="inline-flex items-center gap-1">
               <Spade className="size-4 text-chart-1" /> Sảnh
             </span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-white/60">
             Số lần thắng và thua sảnh của từng người chơi
           </CardDescription>
         </CardHeader>
@@ -900,7 +904,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="duong"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
               <Bar dataKey="am" fill="var(--color-am)" radius={4}>
@@ -908,26 +912,26 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="am"
                   position="bottom"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Tổng hợp sảnh trong toàn bộ phiên
         </CardFooter>
       </Card>
 
       {/* ── 6b. Khạp — số lượng thắng / thua ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="text-white">
             <span className="inline-flex items-center gap-1">
               <Flame className="size-4 text-chart-4" /> Khạp
             </span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-white/60">
             Số lần thắng và thua khạp của từng người chơi
           </CardDescription>
         </CardHeader>
@@ -955,7 +959,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="duong"
                   position="top"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
               <Bar dataKey="am" fill="var(--color-am)" radius={4}>
@@ -963,22 +967,22 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   dataKey="am"
                   position="bottom"
                   fontSize={12}
-                  className="text-card-foreground"
+                  className="fill-white"
                 />
               </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-sm text-white/60">
           Tổng hợp khạp trong toàn bộ phiên
         </CardFooter>
       </Card>
 
       {/* ── 6c. Heo — bảng lai: số lượng + thanh mini (mới) ── */}
-      <Card>
+      <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle>Heo (chặt heo)</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Heo (chặt heo)</CardTitle>
+          <CardDescription className="text-white/60">
             Số lượng heo đỏ / đen chặt (thắng) và bị chặt (thua).
           </CardDescription>
         </CardHeader>
@@ -986,7 +990,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-border/60">
+                <tr className="border-b border-white/10">
                   <th rowSpan={2} className="py-1 pr-2 text-left font-medium">
                     Người chơi
                   </th>
@@ -1000,7 +1004,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                     Hiệu
                   </th>
                 </tr>
-                <tr className="text-[11px] tracking-wide text-muted-foreground">
+                <tr className="text-[11px] tracking-wide text-white/60">
                   <th className="px-1 py-1 text-center font-medium text-chart-2">
                     Thắng
                   </th>
@@ -1022,7 +1026,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   const lost = Math.abs(d.doThua) + Math.abs(d.denThua);
                   const hieu = won - lost;
                   return (
-                    <tr key={p.id} className="border-t border-border/60">
+                    <tr key={p.id} className="border-t border-white/10">
                       <td className="py-2 pr-2">
                         <div className="flex items-center gap-2">
                           <span
@@ -1030,7 +1034,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                           >
                             {p.name.charAt(0).toUpperCase()}
                           </span>
-                          <span className="truncate text-xs font-medium">
+                          <span className="truncate text-xs font-medium text-white">
                             {p.name}
                           </span>
                         </div>
@@ -1062,7 +1066,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                               ? "text-chart-2"
                               : hieu < 0
                                 ? "text-destructive"
-                                : "text-muted-foreground"
+                                : "text-white/60"
                           }`}
                         >
                           {hieu > 0 ? `+${hieu}` : hieu}

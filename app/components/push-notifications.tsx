@@ -114,8 +114,8 @@ export function PushNotificationsCard() {
 
   if (status === "loading") {
     return (
-      <Card>
-        <CardContent className="p-4 text-sm text-muted-foreground">
+      <Card className="rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
+        <CardContent className="p-4 text-sm text-white/60">
           Đang kiểm tra thông báo…
         </CardContent>
       </Card>
@@ -124,9 +124,9 @@ export function PushNotificationsCard() {
 
   if (status === "unsupported") {
     return (
-      <Card>
+      <Card className="rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
               <Bell className="size-4" />
             </div>
@@ -134,7 +134,7 @@ export function PushNotificationsCard() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-white/60">
             Trình duyệt này không hỗ trợ thông báo đẩy (Web Push). Hãy dùng
             Chrome / Safari mới trên điện thoại.
           </p>
@@ -144,9 +144,9 @@ export function PushNotificationsCard() {
   }
 
   return (
-    <Card>
+    <Card className="rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2 text-white">
           <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
             <Bell className="size-4" />
           </div>
@@ -155,7 +155,7 @@ export function PushNotificationsCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {status === "not-installed" && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300">
             <p className="font-semibold flex items-center gap-1.5">
               <Smartphone className="size-4" /> Cài đặt ứng dụng trước
             </p>
@@ -181,7 +181,7 @@ export function PushNotificationsCard() {
           </div>
         )}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-white/60">
           Nhận thông báo khi nhân vật của bạn có biến động điểm / thứ hạng sau
           mỗi ván đấu — ngay cả khi đang ở ngoài ứng dụng.
         </p>
@@ -210,7 +210,7 @@ export function PushNotificationsCard() {
         )}
 
         {message && (
-          <p className="text-xs text-muted-foreground leading-5">{message}</p>
+          <p className="text-xs text-white/60 leading-5">{message}</p>
         )}
       </CardContent>
     </Card>
