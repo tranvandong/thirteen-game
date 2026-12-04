@@ -39,7 +39,7 @@ export function NhotBaiResultCard({
 }: NhotBaiResultCardProps) {
   return (
     <Card className="overflow-hidden rounded-3xl border border-white/15 bg-black/30 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50">
-      <button className="flex w-full items-center justify-between px-4 py-4 text-left transition-colors hover:bg-white/5">
+      <div className="flex w-full items-center justify-between px-4 py-4 text-left">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
             <Lock className="size-5" />
@@ -56,11 +56,11 @@ export function NhotBaiResultCard({
           size="sm"
           onClick={onClose}
           className="relative z-10 h-9 gap-1.5 text-xs font-bold text-white/70 hover:bg-white/10 hover:text-white sm:h-10"
-          type="submit"
+          type="button"
         >
           <X className="size-5" />
         </Button>
-      </button>
+      </div>
 
       <div className="flex flex-col gap-3 px-4 pb-4">
         {confirmNhot &&

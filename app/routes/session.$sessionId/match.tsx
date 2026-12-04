@@ -414,7 +414,9 @@ export default function MatchPage() {
                   variant="outline"
                   size="lg"
                   className="h-11 gap-2 rounded-2xl border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
-                  onClick={() => m.setExpandBonus(true)}
+                  onClick={() =>
+                    m.confirmNhot ? m.resetNhot() : m.setExpandBonus(true)
+                  }
                 >
                   <Plus className="size-4" />
                   Nhốt bài
@@ -565,7 +567,9 @@ export default function MatchPage() {
       </AlertDialog>
       {showDraggableBubble && (
         <DraggableActionBubble
-          onOpenNhotBai={() => m.setExpandBonus(true)}
+          onOpenNhotBai={() =>
+            m.confirmNhot ? m.resetNhot() : m.setExpandBonus(true)
+          }
           onOpenChatHeo={() => {
             m.setShowChatHeo(true);
             m.setShowChatHeoForm(true);
