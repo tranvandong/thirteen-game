@@ -53,6 +53,7 @@ import {
 } from "~/lib/socket.client";
 import { createFingerprint } from "~/helpers/fingerprint.helper";
 import { Background } from "~/components/background";
+import { PlayingCard } from "~/components/playing-cards";
 import { Button } from "~/components/ui/button";
 import { Toaster } from "~/components/ui/toaster";
 import {
@@ -593,7 +594,31 @@ export default function SessionLayout() {
       <div className="relative min-h-dvh overflow-hidden bg-background pb-[calc(6.25rem_+_env(safe-area-inset-bottom))]">
         {/* <div className="bg-fixed"></div> */}
         <Background />
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-48 bg-gradient-to-b from-primary/10 to-transparent" />
+
+        {/* ── Nền nhung bàn xanh Tiến Lên + quân bài watermark (dùng chung) ── */}
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
+          <div className="absolute -left-8 top-28 -rotate-[18deg] opacity-[0.16]">
+            <PlayingCard rank="A" suit="♠" />
+          </div>
+          <div className="absolute -right-10 top-44 rotate-[14deg] opacity-[0.12] blur-[1px]">
+            <PlayingCard rank="K" suit="♥" />
+          </div>
+          <div className="absolute left-[10%] top-[46%] rotate-[24deg] opacity-[0.10]">
+            <PlayingCard rank="Q" suit="♦" />
+          </div>
+          <div className="absolute right-[4%] top-[60%] -rotate-[10deg] opacity-[0.14] blur-[1px]">
+            <PlayingCard rank="J" suit="♣" />
+          </div>
+          <div className="absolute left-[4%] bottom-[16%] rotate-[10deg] opacity-[0.12]">
+            <PlayingCard rank="10" suit="♠" />
+          </div>
+          <div className="absolute -right-6 bottom-[6%] -rotate-[22deg] opacity-[0.10]">
+            <PlayingCard rank="9" suit="♥" />
+          </div>
+          <div className="absolute left-1/2 top-[32%] h-96 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
+          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/40 to-transparent" />
+        </div>
 
         {/* Header */}
         <header className="sticky top-0 z-30 border-b border-amber-300/20 bg-[var(--felt-to)]/75 backdrop-blur-xl">
@@ -652,7 +677,9 @@ export default function SessionLayout() {
           </div>
         </header>
 
-        <Outlet />
+        <div className="relative z-10">
+          <Outlet />
+        </div>
 
         <Toaster />
 

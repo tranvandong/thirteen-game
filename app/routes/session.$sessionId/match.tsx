@@ -216,21 +216,6 @@ export default function MatchPage() {
   return (
     <>
       <main className="relative mx-auto flex w-full max-w-3xl flex-col px-2 py-2 sm:px-4">
-        {/* ── Nền nhung bàn xanh Tiến Lên ── */}
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl">
-          <div className="absolute inset-0 bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from)_0%,var(--felt-mid)_45%,var(--felt-to)_100%)]" />
-          <div className="absolute right-[-8%] top-[22%] h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
-          <span className="absolute left-[2%] top-[6%] text-[6rem] font-black leading-none text-white/[0.04]">
-            ♠
-          </span>
-          <span className="absolute right-[3%] top-[40%] rotate-12 text-[5rem] font-black leading-none text-white/[0.04]">
-            ♥
-          </span>
-          <span className="absolute bottom-[6%] left-[6%] -rotate-12 text-[6rem] font-black leading-none text-white/[0.04]">
-            ♦
-          </span>
-        </div>
-
         <div className="relative z-10 flex flex-col gap-2">
         {m.isPaused && (
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-3 text-center text-sm font-bold text-amber-300 backdrop-blur">
