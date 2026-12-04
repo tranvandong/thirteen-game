@@ -683,7 +683,7 @@ export default function SessionLayout() {
         <Toaster />
 
         {/* Mobile-first Bottom Tab Bar: 5 equal columns */}
-        <nav className="fixed inset-x-0 bottom-0 border-t border-white/10 bg-black/30 px-2 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl supports-[backdrop-filter]:bg-black/45 dark:bg-black/40">
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-black/30 px-2 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))] pt-2 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl supports-[backdrop-filter]:bg-black/45 dark:bg-black/40">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/40 to-transparent" />
           <div className="relative mx-auto grid w-full max-w-[430px] grid-cols-5 items-end justify-center gap-0.5 px-1.5 sm:max-w-lg sm:px-0">
             {leftTabs.map((tab) => (
