@@ -231,8 +231,8 @@ export default function MatchPage() {
           className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50"
         >
           <div className="relative px-2 py-3">
-            <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-emerald-400/20 blur-3xl" />
-            <div className="absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-amber-400/10 blur-3xl" />
+            {/* <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-emerald-400/20 blur-3xl" />
+            <div className="absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-amber-400/10 blur-3xl" /> */}
 
             <div className="relative flex items-start justify-between gap-4">
               <div className="flex justify-between w-full">
@@ -413,7 +413,7 @@ export default function MatchPage() {
                 <Button
                   variant="outline"
                   size="lg"
-                  className="h-11 gap-2 rounded-2xl border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
+                  className="relative z-10 h-11 gap-2 rounded-2xl border-amber-300/40 bg-amber-400/10 font-black text-sm text-amber-300 shadow-lg shadow-amber-500/10 hover:bg-amber-400/20 hover:text-amber-200"
                   onClick={() =>
                     m.confirmNhot ? m.resetNhot() : m.setExpandBonus(true)
                   }
