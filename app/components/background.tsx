@@ -36,7 +36,10 @@ export function Background() {
         style={{
           background: `url('/images/${IMAGE_NAMES[visible === 0 ? current : (current + IMAGE_NAMES.length - 1) % IMAGE_NAMES.length]}.jpg') center/cover no-repeat`,
           opacity: visible === 0 ? opacity : 0,
-          zIndex: 2,
+          // Lớp trên cùng của app: trên nội dung (z-10), header (z-30),
+          // nav (z-40) và cả dialog/scanner (z-50); dưới Toaster (z-[100])
+          // và Lightbox. pointer-events-none nên không chặn sự kiện.
+          zIndex: 60,
         }}
       />
 
@@ -45,7 +48,7 @@ export function Background() {
         style={{
           background: `url('/images/${IMAGE_NAMES[visible === 1 ? current : (current + IMAGE_NAMES.length - 1) % IMAGE_NAMES.length]}.jpg') center/cover no-repeat`,
           opacity: visible === 1 ? opacity : 0,
-          zIndex: 2,
+          zIndex: 60,
           backgroundPosition: "center"
         }}
       />
