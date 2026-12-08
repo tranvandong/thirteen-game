@@ -277,11 +277,6 @@ export default function Home() {
               Thirteen
             </span>
           </h1>
-
-          <p className="mx-auto mt-4 max-w-xs text-sm font-medium leading-6 text-emerald-50/85 sm:text-base">
-            Tạo phòng, mời bạn bè, ghi điểm và theo dõi bảng xếp hạng ngay trên
-            điện thoại.
-          </p>
         </section>
 
         {/* ── Hành động chính ── */}

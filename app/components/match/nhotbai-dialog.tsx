@@ -8,7 +8,9 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import {
+  ArrowLeftRight,
   Check,
+  ChevronRight,
   Lock,
   PiggyBank,
   Plus,
@@ -22,22 +24,21 @@ import { cn } from "~/lib/utils";
 /**
  * NhotBaiDialog
  * ──────────────────────────────────────────────────────────────
- * Chỉ tách phần FORM nhập liệu của "Nhốt bài" (chọn người nhốt,
- * người bị nhốt, đền bài) thành Dialog (shadcn/ui).
+ * Form nhập liệu "Nhốt bài" (người nhốt, người bị nhốt, đền bài).
+ * Giữ thiết kế "giao đấu" cũ (vùng vàng = người nhốt, vùng đỏ =
+ * người bị nhốt, đường khóa nét đứt ở giữa) và cải thiện thao tác:
  *
- * Phần kết quả sau khi đã "Chốt nhốt" (khối tóm tắt hiển thị
- * điểm nhận/mất, nút "Chọn lại"...) KHÔNG nằm trong component
- * này — vẫn giữ nguyên trong match.tsx như code gốc.
- *
- * Phần "Đền bài" vẫn lồng bên trong dialog này (không tách dialog riêng).
- *
- * Thiết kế "giao đấu" (như ChatHeoDialog) — nhận biết tức thì
- * không cần đọc label:
- * - 🟡 Vùng người nhốt: tông vàng gold, elevated (người nắm quyền)
- * - 🔒 Đường khóa nét đứt ở giữa: ẩn dụ "khóa tại đây"
- * - 🔴 Vùng người bị nhốt: tông đỏ, chìm bên dưới đường khóa
- * - Chip được chọn chuyển nền ĐẶC (gold đặc / đỏ đặc) + glow
- * - Microcopy phản hồi "Đã chọn X" dưới mỗi nhãn vùng
+ * - Chip trạng thái vùng (Chạm để chọn / Đã chọn X) — nhận biết
+ *   tức thì bước nào xong, bước nào đang chờ (chip pending nhấp nháy)
+ * - Cả hàng victim là nút bấm thật (checkbox tròn + tên) — tap target
+ *   lớn, có dấu hiệu chọn rõ ràng thay vì chỉ bấm được đúng chữ
+ * - Bộ đếm heo tách hàng riêng, có nhãn "Heo đỏ / Heo đen" + nút
+ *   −/+ cỡ to (dễ bấm trên điện thoại)
+ * - Dòng tóm tắt trực quan "A 🔒 B, C" trước khi Chốt + giải thích
+ *   vì sao nút Chốt đang disabled
+ * - Đường khóa chuyển xanh + sáng khi form hoàn tất ("sẵn sàng khóa")
+ * - Đền bài: có mô tả nghĩa luật, đánh số bước 1/2 và nút "Bỏ đền"
+ *   rõ chữ thay vì chỉ dấu ✕
  */
 
 export interface NhotBaiPlayer {
@@ -98,6 +99,7 @@ export function NhotBaiDialog({
   pShort,
 }: NhotBaiDialogProps) {
   const victimCount = nhotForm.victims.length;
+  const canConfirm = Boolean(nhotForm.nhotterId) && victimCount > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -128,59 +130,92 @@ export function NhotBaiDialog({
                   : "bg-amber-400/[0.06]",
               )}
             >
-              <div className="mb-3 flex items-center gap-2.5">
-                <div
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-2xl ring-1 transition-colors duration-300",
-                    nhotForm.nhotterId
-                      ? "bg-amber-400 text-amber-950 shadow-lg shadow-amber-500/40 ring-amber-200/60"
-                      : "bg-amber-400/20 text-amber-300 ring-amber-300/40",
-                  )}
-                >
-                  <UserLock className="size-5" />
-                </div>
-                <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-2xl ring-1 transition-colors duration-300",
+                      nhotForm.nhotterId
+                        ? "bg-amber-400 text-amber-950 shadow-lg shadow-amber-500/40 ring-amber-200/60"
+                        : "bg-amber-400/20 text-amber-300 ring-amber-300/40",
+                    )}
+                  >
+                    <UserLock className="size-5" />
+                  </div>
                   <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-300">
                     Người nhốt
                   </p>
-                  <p className="text-[10px] font-semibold text-white/45">
-                    {nhotForm.nhotterId
-                      ? `Đã chọn ${pShort(nhotForm.nhotterId)}`
-                      : "Chạm để chọn"}
-                  </p>
                 </div>
+                {/* Chip trạng thái: nhận biết tức thì vùng này đã xong chưa */}
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider",
+                    nhotForm.nhotterId
+                      ? "border-emerald-300/40 bg-emerald-400/15 text-emerald-300"
+                      : "animate-pulse border-amber-300/40 bg-amber-400/10 text-amber-300",
+                  )}
+                >
+                  {nhotForm.nhotterId ? (
+                    <>
+                      <Check className="size-3" strokeWidth={3} />
+                      Đã chọn {pShort(nhotForm.nhotterId)}
+                    </>
+                  ) : (
+                    "Chạm để chọn"
+                  )}
+                </span>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {players.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() =>
-                      setNhotForm((f) => ({
-                        ...f,
-                        nhotterId: p.id,
-                        victims: f.victims.filter((v) => v.victimId !== p.id),
-                      }))
-                    }
-                    className={cn(
-                      "flex gap-0.5 rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
-                      nhotForm.nhotterId === p.id
-                        ? "border-amber-300 bg-amber-400 text-amber-950 shadow-md shadow-amber-500/30"
-                        : "border-white/15 bg-white/[0.07] text-white/70 hover:border-amber-300/50 hover:text-amber-200",
-                    )}
-                  >
-                    {nhotForm.nhotterId === p.id && <Check size={18} />}
-                    {pShort(p.id)}
-                  </button>
-                ))}
+                {players.map((p) => {
+                  const selected = nhotForm.nhotterId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setNhotForm((f) => ({
+                          ...f,
+                          nhotterId: p.id,
+                          victims: f.victims.filter(
+                            (v) => v.victimId !== p.id,
+                          ),
+                        }))
+                      }
+                      className={cn(
+                        "flex cursor-pointer gap-0.5 rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
+                        selected
+                          ? "border-amber-300 bg-amber-400 text-amber-950 shadow-md shadow-amber-500/30"
+                          : "border-white/15 bg-white/[0.07] text-white/70 hover:border-amber-300/50 hover:text-amber-200",
+                      )}
+                    >
+                      {selected && <Check size={18} strokeWidth={3} />}
+                      {pShort(p.id)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Đường khóa nét đứt — "khóa tại đây" */}
+            {/* Đường khóa nét đứt — "khóa tại đây", sáng xanh khi sẵn sàng */}
             <div className="relative flex items-center bg-black/30 px-3 py-1">
               <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />
-              <div className="mx-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--felt-to)] shadow-lg ring-1 ring-white/20">
-                <Lock className="size-4 text-amber-300" />
+              <div
+                title={canConfirm ? "Sẵn sàng chốt nhốt" : "Khóa tại đây"}
+                className={cn(
+                  "mx-3 flex size-8 shrink-0 items-center justify-center rounded-full shadow-lg ring-1 transition-colors duration-300",
+                  canConfirm
+                    ? "bg-emerald-500/90 shadow-emerald-500/40 ring-emerald-300/50"
+                    : "bg-[var(--felt-to)] ring-white/20",
+                )}
+              >
+                <Lock
+                  className={cn(
+                    "size-4 transition-colors duration-300",
+                    canConfirm ? "text-white" : "text-amber-300",
+                  )}
+                />
               </div>
               <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />
             </div>
@@ -192,100 +227,141 @@ export function NhotBaiDialog({
                 victimCount ? "bg-red-500/[0.14]" : "bg-red-500/[0.07]",
               )}
             >
-              <div className="mb-3 flex items-center gap-2.5">
-                <div
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-2xl ring-1 transition-colors duration-300",
-                    victimCount
-                      ? "bg-red-500 text-white shadow-lg shadow-red-500/40 ring-red-300/60"
-                      : "bg-red-500/20 text-red-300 ring-red-400/40",
-                  )}
-                >
-                  <UserRoundX className="size-5" />
-                </div>
-                <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-2xl ring-1 transition-colors duration-300",
+                      victimCount
+                        ? "bg-red-500 text-white shadow-lg shadow-red-500/40 ring-red-300/60"
+                        : "bg-red-500/20 text-red-300 ring-red-400/40",
+                    )}
+                  >
+                    <UserRoundX className="size-5" />
+                  </div>
                   <p className="text-xs font-black uppercase tracking-[0.18em] text-red-300">
                     Người bị nhốt
                   </p>
-                  <p className="text-[10px] font-semibold text-white/45">
-                    {victimCount
-                      ? `Đã chọn ${victimCount} người`
-                      : "Chạm để chọn"}
-                  </p>
                 </div>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider",
+                    victimCount
+                      ? "border-emerald-300/40 bg-emerald-400/15 text-emerald-300"
+                      : "border-red-400/40 bg-red-500/10 text-red-300",
+                    !victimCount && nhotForm.nhotterId && "animate-pulse",
+                  )}
+                >
+                  {victimCount ? (
+                    <>
+                      <Check className="size-3" strokeWidth={3} />
+                      Đã chọn {victimCount} người
+                    </>
+                  ) : (
+                    "Chạm để chọn"
+                  )}
+                </span>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 {players
                   .filter((p) => p.id !== nhotForm.nhotterId)
                   .map((p) => {
-                    const isVictim = nhotForm.victims.some(
-                      (v) => v.victimId === p.id,
-                    );
                     const victimData = nhotForm.victims.find(
                       (v) => v.victimId === p.id,
                     );
-                    const vicTimHeoCount = victimData?.heo;
+                    const isVictim = Boolean(victimData);
 
                     return (
                       <div
                         key={p.id}
                         className={cn(
-                          "flex min-h-14 items-center justify-between gap-1 rounded-2xl border px-3 py-2 transition-colors duration-300",
+                          "rounded-2xl border transition-colors duration-300",
                           isVictim
                             ? "border-red-400/40 bg-red-500/15 shadow-sm shadow-red-500/10"
                             : "border-white/10 bg-white/[0.04]",
                         )}
                       >
-                        <div
-                          className={cn(
-                            "flex flex-1 gap-0.5 font-black uppercase tracking-wider",
-                            isVictim ? "text-red-300" : "text-white/55",
-                          )}
+                        {/* Cả hàng là nút bấm — target lớn, có checkbox nhận biết */}
+                        <button
+                          type="button"
+                          aria-pressed={isVictim}
                           onClick={() => toggleNhotVictim(p.id)}
+                          className="flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-white/5"
                         >
-                          <Check
-                            size={18}
-                            className={isVictim ? "visible" : "invisible"}
-                          />{" "}
-                          {pShort(p.id).slice(0, 5)}
-                        </div>
+                          <span
+                            className={cn(
+                              "flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-300",
+                              isVictim
+                                ? "border-red-400 bg-red-500 text-white"
+                                : "border-dashed border-white/30 text-transparent",
+                            )}
+                          >
+                            <Check className="size-3.5" strokeWidth={3} />
+                          </span>
+                          <span
+                            className={cn(
+                              "font-black uppercase tracking-wider",
+                              isVictim ? "text-red-300" : "text-white/55",
+                            )}
+                          >
+                            {pShort(p.id).slice(0, 5)}
+                          </span>
+                          {!isVictim && (
+                            <ChevronRight className="ml-auto size-4 text-white/25" />
+                          )}
+                        </button>
+
+                        {/* Heo đỏ / đen — tách hàng riêng, nút to có nhãn */}
                         {isVictim && (
-                          <div className="flex gap-2">
-                            {(["do", "den"] as HeoType[]).map((t) => (
-                              <div
-                                key={t}
-                                className="flex items-center gap-0.5 text-base"
-                              >
-                                <span
-                                  className={cn(
-                                    "rounded-full p-1 font-black",
-                                    t === "den"
-                                      ? "bg-neutral-200 text-neutral-900"
-                                      : "bg-red-500 text-white",
-                                    Boolean(vicTimHeoCount?.[t]) ? "" : "opacity-50",
-                                  )}
+                          <div className="flex items-center gap-2 px-3 pb-2.5">
+                            {(["do", "den"] as HeoType[]).map((t) => {
+                              const count = victimData?.heo?.[t] ?? 0;
+                              return (
+                                <div
+                                  key={t}
+                                  className="flex flex-1 items-center justify-between gap-1 rounded-xl border border-white/10 bg-black/25 px-2 py-1.5"
                                 >
-                                  <PiggyBank className="size-4" />
-                                </span>
-                                <button
-                                  onClick={() => updateVictimHeo(p.id, t, -1)}
-                                  className="size-7 rounded-full bg-white/10 font-black text-white transition hover:bg-white/20"
-                                  disabled={!Boolean(vicTimHeoCount?.[t])}
-                                >
-                                  −
-                                </button>
-                                <span className="w-4 text-center font-black text-white">
-                                  {vicTimHeoCount?.[t] ?? 0}
-                                </span>
-                                <button
-                                  onClick={() => updateVictimHeo(p.id, t, 1)}
-                                  className="size-7 rounded-full bg-white/10 font-black text-white transition hover:bg-white/20"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            ))}
+                                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
+                                    <PiggyBank
+                                      className={cn(
+                                        "size-3.5",
+                                        t === "do"
+                                          ? "text-red-400"
+                                          : "text-white/50",
+                                      )}
+                                    />
+                                    {t === "do" ? "Heo đỏ" : "Heo đen"}
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      aria-label={`Bớt ${t === "do" ? "heo đỏ" : "heo đen"}`}
+                                      onClick={() =>
+                                        updateVictimHeo(p.id, t, -1)
+                                      }
+                                      disabled={count <= 0}
+                                      className="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 font-black text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30"
+                                    >
+                                      −
+                                    </button>
+                                    <span className="w-4 text-center font-black tabular-nums text-white">
+                                      {count}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      aria-label={`Thêm ${t === "do" ? "heo đỏ" : "heo đen"}`}
+                                      onClick={() =>
+                                        updateVictimHeo(p.id, t, 1)
+                                      }
+                                      className="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 font-black text-white transition hover:bg-white/20"
+                                    >
+                                      +
+                                    </button>
+                                  </span>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -295,34 +371,82 @@ export function NhotBaiDialog({
             </div>
           </div>
 
+          {/* ── Tóm tắt trực quan trước khi chốt ── */}
+          {canConfirm && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2">
+              <span className="inline-flex items-center gap-1 text-xs font-black text-amber-300">
+                <UserLock className="size-3.5" />
+                {pShort(nhotForm.nhotterId)}
+              </span>
+              <Lock className="size-3.5 text-white/35" />
+              {nhotForm.victims.map((v) => {
+                const heoTotal = (v.heo?.do ?? 0) + (v.heo?.den ?? 0);
+                return (
+                  <span
+                    key={v.victimId}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-400/30 bg-red-500/15 px-2 py-0.5 text-xs font-black text-red-300"
+                  >
+                    {pShort(v.victimId)}
+                    {heoTotal > 0 && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-white/60">
+                        <PiggyBank className="size-3" />
+                        {heoTotal}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
           {/* ── Đền bài: lồng bên trong dialog Nhốt Bài, không tách riêng ── */}
           {showDenBai && (
             <div className="mt-4 rounded-3xl border border-red-400/25 bg-red-500/[0.08] p-4">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-white/60">
-                    Người đền bài
-                  </p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setShowDenBai(false);
-                      setDennerId(null);
-                      setDenForIds([]);
-                    }}
-                    className="h-9 gap-1.5 text-xs font-bold text-white/70 hover:bg-white/10 hover:text-white sm:h-10"
-                    type="button"
-                  >
-                    <X className="size-5" />
-                  </Button>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-red-500/20 text-red-300 ring-1 ring-red-400/40">
+                    <ArrowLeftRight className="size-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-wide text-red-300">
+                      Đền bài
+                    </p>
+                    <p className="text-[10px] font-semibold leading-4 text-white/45">
+                      Một người bị nhốt đền cho người bị nhốt còn lại
+                    </p>
+                  </div>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => {
+                    setShowDenBai(false);
+                    setDennerId(null);
+                    setDenForIds([]);
+                  }}
+                  className="h-8 shrink-0 gap-1 rounded-xl border-white/20 bg-white/10 px-2.5 text-[11px] font-bold text-white/80 hover:bg-white/20 hover:text-white"
+                >
+                  <X className="size-3.5" />
+                  Bỏ đền
+                </Button>
+              </div>
+
+              <div className="mt-3">
+                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">
+                  <span className="flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-black text-white">
+                    1
+                  </span>
+                  Người đền
+                </p>
+                <div className="flex flex-wrap gap-1">
                   {dennerCandidates.map((pid) => {
                     const selected = dennerId === pid;
                     return (
                       <button
                         key={pid}
+                        type="button"
+                        aria-pressed={selected}
                         onClick={() => {
                           setDennerId(pid);
                           setDenForIds(
@@ -330,13 +454,19 @@ export function NhotBaiDialog({
                           );
                         }}
                         className={cn(
-                          "rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
+                          "cursor-pointer rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
                           selected
                             ? "border-red-400 bg-red-500 text-white shadow-md shadow-red-500/30"
                             : "border-white/15 bg-white/[0.07] text-white/80 hover:border-red-400/50 hover:text-red-300",
                         )}
                       >
-                        {selected && <Check size={18} className="mr-1 inline" />}
+                        {selected && (
+                          <Check
+                            size={18}
+                            strokeWidth={3}
+                            className="mr-1 inline"
+                          />
+                        )}
                         {pShort(pid)}
                       </button>
                     );
@@ -345,18 +475,21 @@ export function NhotBaiDialog({
               </div>
 
               {dennerId && denForCandidates.length > 0 && (
-                <div className="mt-4">
-                  <div className="flex items-center justify-between gap-1">
-                    <p className="text-xs font-bold uppercase tracking-wide text-white/60">
-                      Người được đền
-                    </p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-3">
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">
+                    <span className="flex size-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-black text-amber-950">
+                      2
+                    </span>
+                    Người được đền
+                  </p>
+                  <div className="flex flex-wrap gap-2">
                     {denForCandidates.map((pid) => {
                       const selected = denForIds.includes(pid);
                       return (
                         <button
                           key={pid}
+                          type="button"
+                          aria-pressed={selected}
                           onClick={() =>
                             setDenForIds((prev) =>
                               prev.includes(pid)
@@ -365,13 +498,19 @@ export function NhotBaiDialog({
                             )
                           }
                           className={cn(
-                            "rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
+                            "cursor-pointer rounded-2xl border px-3 py-2 font-black uppercase tracking-wider transition-colors duration-300",
                             selected
                               ? "border-amber-300 bg-amber-400 text-amber-950 shadow-md shadow-amber-500/30"
                               : "border-white/15 bg-white/[0.07] text-white/80 hover:border-amber-300/50 hover:text-amber-200",
                           )}
                         >
-                          {selected && <Check size={18} className="mr-1 inline" />}
+                          {selected && (
+                            <Check
+                              size={18}
+                              strokeWidth={3}
+                              className="mr-1 inline"
+                            />
+                          )}
                           {pShort(pid)}
                         </button>
                       );
@@ -388,11 +527,12 @@ export function NhotBaiDialog({
             <Button
               variant="outline"
               size="sm"
+              type="button"
               className="mt-2 h-10 w-full border-amber-300/40 bg-amber-400/10 font-black text-amber-300 hover:bg-amber-400/20 hover:text-amber-200"
               onClick={() => setShowDenBai(true)}
             >
               <Plus className="size-3.5" />
-              Đền bài
+              Thêm đền bài
             </Button>
           )}
 
@@ -401,10 +541,10 @@ export function NhotBaiDialog({
               size="sm"
               className="h-10 border-2 border-emerald-300/40 bg-gradient-to-b from-emerald-500 to-emerald-700 font-black text-white shadow-lg hover:from-emerald-400 hover:to-emerald-600"
               onClick={addNhot}
-              disabled={!nhotForm.nhotterId || nhotForm.victims.length === 0}
+              disabled={!canConfirm}
             >
-              <Check className="size-4" />
-              Chốt nhốt {dennerId ? "và đền bài" : ""}
+              <Check className="size-4" strokeWidth={3} />
+              Chốt nhốt {dennerId ? "+ đền bài" : ""}
             </Button>
             <Button
               size="sm"
@@ -415,6 +555,12 @@ export function NhotBaiDialog({
               Hủy
             </Button>
           </div>
+
+          {!canConfirm && (
+            <p className="mt-2 text-center text-[11px] font-semibold text-white/45">
+              Chọn người nhốt và ít nhất 1 người bị nhốt để chốt
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
