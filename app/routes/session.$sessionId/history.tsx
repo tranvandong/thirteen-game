@@ -13,7 +13,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { History, LockKeyhole, X } from "lucide-react";
+import {
+  Crown,
+  Flame,
+  History,
+  LockKeyhole,
+  MousePointerClick,
+  Sparkles,
+  Trophy,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useGameConfig } from "~/stores/useSessionStore";
 import { cn, GLASS_PANEL } from "~/lib/utils";
@@ -194,18 +203,25 @@ function scoreTone(score: number) {
   };
 }
 
-function ScorePill({ score }: { score: number }) {
+function ScorePill({
+  score,
+  className,
+}: {
+  score: number;
+  className?: string;
+}) {
   const tone = scoreTone(score);
 
   return (
     <span
-      className={[
+      className={cn(
         "inline-flex min-w-10 justify-center rounded-full px-2 py-0.5 text-xs font-black tabular-nums",
         tone.bg,
         tone.border,
         "border",
         tone.text,
-      ].join(" ")}
+        className,
+      )}
     >
       {formatScore(score)}
     </span>
@@ -268,6 +284,45 @@ type GameConfig = {
   heodenPoints: number;
   nhotBystanderPenalty: number;
 };
+
+// Màu avatar theo thứ tự người chơi (đồng bộ trang Biểu Đồ)
+const AVATAR_CLS = [
+  "bg-chart-1/15 text-chart-1",
+  "bg-chart-2/15 text-chart-2",
+  "bg-chart-3/15 text-chart-3",
+  "bg-chart-4/15 text-chart-4",
+];
+
+/** Cờ hiệu đánh dấu ván có khạp / sảnh (icon đồng bộ trang tạo phòng) */
+function BonusBadges({
+  hadKhap,
+  hadSanh,
+}: {
+  hadKhap: boolean;
+  hadSanh: boolean;
+}) {
+  if (!hadKhap && !hadSanh) return null;
+  return (
+    <span className="flex items-center justify-center gap-1">
+      {hadKhap && (
+        <span
+          title="Có khạp"
+          className="flex size-4 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-300/40"
+        >
+          <Flame className="size-2.5" />
+        </span>
+      )}
+      {hadSanh && (
+        <span
+          title="Có sảnh"
+          className="flex size-4 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/40"
+        >
+          <Sparkles className="size-2.5" />
+        </span>
+      )}
+    </span>
+  );
+}
 
 function RoundDetailDialog({
   round,
@@ -446,8 +501,16 @@ function RoundTable({
   playerTotals: number[];
   onSelectRound: (round: HistoryLoaderData["rounds"][number]) => void;
 }) {
+  const leaderIndex = playerTotals.reduce(
+    (best, cur, i) => (cur > (playerTotals[best] ?? 0) ? i : best),
+    0,
+  );
+  const hasLeader = (playerTotals[leaderIndex] ?? 0) > 0;
+
   return (
-    <div className={`overflow-hidden rounded-2xl ${GLASS_PANEL}`}>
+    <div className={`relative overflow-hidden rounded-2xl ${GLASS_PANEL}`}>
+      {/* Đường viền vàng trên cùng — đồng bộ thanh nav của game */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
       <div className="h-[65vh] overflow-y-auto z-0 relative">
         <table className="w-full table-fixed caption-bottom text-sm">
           <thead>
@@ -456,13 +519,20 @@ function RoundTable({
               <th className="sticky top-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] font-black uppercase tracking-wide text-white/80 backdrop-blur-sm">
                 Ván
               </th>
-              {players.map((player) => (
+              {players.map((player, index) => (
                 <th
                   key={player.id}
                   className="sticky top-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
                 >
-                  <span className="max-w-full truncate font-black text-white uppercase">
-                    {player.shortName}
+                  <span className="flex items-center justify-center gap-1.5">
+                    <span
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-black uppercase ${AVATAR_CLS[index % AVATAR_CLS.length]}`}
+                    >
+                      {player.shortName.charAt(0)}
+                    </span>
+                    <span className="max-w-full truncate font-black text-white uppercase">
+                      {player.shortName}
+                    </span>
                   </span>
                 </th>
               ))}
@@ -476,37 +546,51 @@ function RoundTable({
                 <tr
                   key={round.id}
                   onClick={() => onSelectRound(round)}
-                  className={[
+                  className={cn(
                     "cursor-pointer border-b border-white/10 transition-colors hover:bg-white/10",
-                    "bg-transparent",
-                  ].join(" ")}
+                    // Kẻ sọc zebra nhẹ cho các ván thường (dễ đọc theo hàng)
+                    !isBonusRound && idx % 2 === 1 && "bg-white/[0.03]",
+                    // Ván có khạp/sảnh: nền ánh vàng ấm nổi bật
+                    isBonusRound &&
+                      "bg-gradient-to-r from-amber-400/[0.12] via-amber-400/[0.05] to-transparent",
+                  )}
                 >
-                  <td className="w-12 p-2 text-center">
-                    <span
-                      title={
-                        isBonusRound
-                          ? [
-                              round.hadKhap && "Có khạp",
-                              round.hadSanh && "Có sảnh",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : undefined
-                      }
-                      className={[
-                        "inline-flex size-4 items-center justify-center text-sm font-black leading-[normal]",
-                        isBonusRound
-                          ? "border-b-2 pb-0.5 border-white text-white"
-                          : "",
-                      ].join(" ")}
-                    >
-                      {round.roundNo}
+                  <td className="relative w-12 p-2 text-center">
+                    {/* Sọc accent phát sáng bên trái cho ván khạp/sảnh */}
+                    {isBonusRound && (
+                      <span className="absolute inset-y-0.5 left-0 w-0.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
+                    )}
+                    <span className="flex flex-col items-center gap-1">
+                      <span
+                        title={
+                          isBonusRound
+                            ? [
+                                round.hadKhap && "Có khạp",
+                                round.hadSanh && "Có sảnh",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : undefined
+                        }
+                        className={cn(
+                          "inline-flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-xs font-black tabular-nums",
+                          isBonusRound
+                            ? "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/40"
+                            : "bg-white/10 text-white/80",
+                        )}
+                      >
+                        {round.roundNo}
+                      </span>
+                      <BonusBadges
+                        hadKhap={round.hadKhap}
+                        hadSanh={round.hadSanh}
+                      />
                     </span>
                   </td>
                   {round.scores.map((score, index) => (
                     <td
                       key={`${round.id}-${index}`}
-                      className="p-2 text-center"
+                      className="px-1 py-2.5 text-center"
                     >
                       <ScorePill score={score} />
                     </td>
@@ -520,16 +604,32 @@ function RoundTable({
             <tr className="border-t border-white/15 bg-[var(--felt-to)]/75 font-bold">
               {/* ✅ sticky bottom trực tiếp trên <td> */}
               <td className="sticky bottom-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] uppercase tracking-wide text-white/70 backdrop-blur-sm">
-                Tổng
+                <span className="inline-flex items-center justify-center gap-1">
+                  <Trophy className="size-3 text-amber-300" />
+                  Tổng
+                </span>
               </td>
-              {players.map((player, index) => (
-                <td
-                  key={player.id}
-                  className="sticky bottom-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
-                >
-                  <ScorePill score={playerTotals[index] ?? 0} />
-                </td>
-              ))}
+              {players.map((player, index) => {
+                const isLeader = hasLeader && index === leaderIndex;
+                return (
+                  <td
+                    key={player.id}
+                    className="sticky bottom-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
+                  >
+                    {isLeader && (
+                      <Crown className="absolute -top-2.5 left-1/2 size-3.5 -translate-x-1/2 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+                    )}
+                    <ScorePill
+                      score={playerTotals[index] ?? 0}
+                      className={
+                        isLeader
+                          ? "ring-2 ring-amber-300/70 shadow-[0_0_14px_rgba(251,191,36,0.35)]"
+                          : undefined
+                      }
+                    />
+                  </td>
+                );
+              })}
             </tr>
           </tfoot>
         </table>
@@ -605,6 +705,20 @@ export default function HistoryPage() {
               <h1 className="text-base font-black uppercase tracking-wide text-white">
                 Lịch sử ván đấu
               </h1>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] font-semibold text-white/50">
+                <span className="inline-flex items-center gap-1">
+                  <Flame className="size-3 text-emerald-300" />
+                  Có khạp
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="size-3 text-amber-300" />
+                  Có sảnh
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MousePointerClick className="size-3 text-white/40" />
+                  Chạm vào ván để xem chi tiết
+                </span>
+              </p>
             </div>
           </div>
         </div>
