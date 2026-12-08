@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Scanner } from "@yudiel/react-qr-scanner";
-import { InstallPWA } from "~/components/install-pwa";
 import { CardFan } from "~/components/playing-cards";
 import type { Route } from "./+types/home";
 import { Link, useNavigate } from "react-router";
@@ -10,8 +9,6 @@ import {
   Users,
   ScanLine,
   X,
-  Zap,
-  Trophy,
   Hash,
   ArrowRight,
 } from "lucide-react";
@@ -259,18 +256,12 @@ export default function Home() {
         <section className="text-center">
           <CardFan />
 
-          {/* Logo thẻ bài 13 */}
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-white to-neutral-200 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.6)] ring-1 ring-black/15">
-            <div className="flex flex-col items-center leading-none">
-              <span className="text-3xl font-black tracking-tighter text-neutral-900">
-                13
-              </span>
-              <span className="mt-1 text-xs font-black">
-                <span className="text-red-600">♥</span>
-                <span className="text-neutral-900">♠</span>
-              </span>
-            </div>
-          </div>
+          {/* Logo */}
+          <img
+            src="/logo.png"
+            alt="Logo Thirteen Game"
+            className="mx-auto mb-4 h-24 w-24 object-contain drop-shadow-[0_18px_40px_-10px_rgba(0,0,0,0.6)]"
+          />
 
           <div className="mb-3 flex justify-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
@@ -375,31 +366,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── Điểm nổi bật ── */}
-        <section className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-2 py-3 text-center ring-1 ring-inset ring-white/5 backdrop-blur">
-            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-400/15">
-              <Users className="size-4 text-amber-300" />
-            </div>
-            <p className="text-[11px] font-bold text-white/90">Đa thiết bị</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-2 py-3 text-center ring-1 ring-inset ring-white/5 backdrop-blur">
-            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-400/15">
-              <Zap className="size-4 text-amber-300" />
-            </div>
-            <p className="text-[11px] font-bold text-white/90">Realtime</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-2 py-3 text-center ring-1 ring-inset ring-white/5 backdrop-blur">
-            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-400/15">
-              <Trophy className="size-4 text-amber-300" />
-            </div>
-            <p className="text-[11px] font-bold text-white/90">Bảng điểm</p>
-          </div>
-        </section>
-
-        <InstallPWA />
       </main>
 
       {showScanner && (

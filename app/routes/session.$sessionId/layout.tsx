@@ -20,7 +20,6 @@ import {
   Home,
   Clock,
   Settings,
-  Spade,
   BarChart2,
   Swords,
   LucideLogOut,
@@ -626,9 +625,11 @@ export default function SessionLayout() {
               to="/"
               className="group flex min-w-0 items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-white/10"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-lg shadow-amber-500/25 ring-1 ring-amber-200/40 transition group-hover:scale-[1.03]">
-                <Spade className="size-5" />
-              </div>
+              <img
+                src="/logo.png"
+                alt="Thirteen Game"
+                className="size-10 shrink-0 rounded-2xl object-contain shadow-lg shadow-black/25 ring-1 ring-white/15 transition group-hover:scale-[1.03]"
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-black uppercase tracking-wide text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]">
                   Thirteen Game
