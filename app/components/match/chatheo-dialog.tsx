@@ -74,7 +74,7 @@ export function ChatHeoDialog({
 }: ChatHeoDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] gap-0 overflow-y-auto rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
+      <DialogContent className="max-h-[85vh] gap-0 overflow-y-auto rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 px-4 py-4 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-400 ring-1 ring-red-400/25">
             <Scissors className="size-5" />
@@ -157,7 +157,7 @@ export function ChatHeoDialog({
               {/* Đường cắt nét đứt — "cắt tại đây" */}
               <div className="relative flex items-center bg-black/30 px-3 py-1">
                 <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />
-                <div className="mx-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/60 shadow-lg ring-1 ring-white/20">
+                <div className="mx-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--felt-to)] shadow-lg ring-1 ring-white/20">
                   <Scissors className="size-4 text-amber-300" />
                 </div>
                 <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />

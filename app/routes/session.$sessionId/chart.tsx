@@ -52,7 +52,7 @@ import {
 
 // Card kính tối đồng bộ style game (nền felt của layout)
 const CHART_CARD_CLS =
-  "glass-panel overflow-hidden rounded-2xl";
+  "rounded-2xl border bg-transparent shadow-none";
 
 // ── Tiện ích hiển thị cho bảng Heo (chặt heo) ────────────────
 const AVATAR_CLS = [

@@ -354,10 +354,10 @@ export default function Chat() {
             {/* Typing indicator */}
             {isTyping && (
               <ChatBubble variant="assistant" showAvatar>
-                <div className="flex items-center gap-1 rounded-3xl bg-black/30 px-4 py-3 border border-white/15 backdrop-blur-md dark:bg-black/50">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-white/60 [animation-delay:-0.3s]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-white/60 [animation-delay:-0.15s]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-white/60" />
+                <div className="flex items-center gap-1 rounded-3xl bg-muted px-4 py-3 border border-border/60">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60" />
                 </div>
               </ChatBubble>
             )}

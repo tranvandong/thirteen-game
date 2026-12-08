@@ -101,7 +101,7 @@ export function NhotBaiDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[85vh] flex-col gap-0 rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
+      <DialogContent className="flex h-[85vh] flex-col gap-0 rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
         <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-4 py-4 text-left">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
             <Lock className="size-5" />
@@ -179,7 +179,7 @@ export function NhotBaiDialog({
             {/* Đường khóa nét đứt — "khóa tại đây" */}
             <div className="relative flex items-center bg-black/30 px-3 py-1">
               <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />
-              <div className="mx-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/60 shadow-lg ring-1 ring-white/20">
+              <div className="mx-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--felt-to)] shadow-lg ring-1 ring-white/20">
                 <Lock className="size-4 text-amber-300" />
               </div>
               <div className="h-0 flex-1 border-t-2 border-dashed border-white/20" />

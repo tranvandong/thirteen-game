@@ -114,7 +114,7 @@ export function PushNotificationsCard() {
 
   if (status === "loading") {
     return (
-      <Card className="glass-panel overflow-hidden rounded-2xl">
+      <Card className="rounded-2xl border bg-transparent shadow-none">
         <CardContent className="p-4 text-sm text-white/60">
           Đang kiểm tra thông báo…
         </CardContent>
@@ -124,7 +124,7 @@ export function PushNotificationsCard() {
 
   if (status === "unsupported") {
     return (
-      <Card className="glass-panel overflow-hidden rounded-2xl">
+      <Card className="rounded-2xl border bg-transparent shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
@@ -144,7 +144,7 @@ export function PushNotificationsCard() {
   }
 
   return (
-    <Card className="glass-panel overflow-hidden rounded-2xl">
+    <Card className="rounded-2xl border bg-transparent shadow-none">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
           <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">

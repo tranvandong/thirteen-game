@@ -51,7 +51,7 @@ export function Toaster() {
             key={t.id}
             duration={t.duration ?? 1000000}
             className={cn(
-              "pointer-events-auto relative flex w-full max-w-sm flex-col gap-2 overflow-hidden rounded-2xl border border-white/15 bg-black/40 p-4 pr-9 text-white shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50",
+              "pointer-events-auto relative flex w-full max-w-sm flex-col gap-2 overflow-hidden rounded-2xl border p-4 pr-9 shadow-2xl backdrop-blur bg-card text-foreground ring-1 ring-border/60",
               "toast-slide-up",
               t.variant === "destructive" &&
                 "border-destructive/50 bg-destructive text-destructive-foreground ring-destructive/20",
@@ -76,7 +76,7 @@ export function Toaster() {
                   {t.title}
                 </Toast.Title>
                 {t.description && (
-                  <Toast.Description className="mt-0.5 text-xs text-white/60">
+                  <Toast.Description className="mt-0.5 text-xs text-muted-foreground">
                     {t.description}
                   </Toast.Description>
                 )}
@@ -84,7 +84,7 @@ export function Toaster() {
 
               <Toast.Close
                 aria-label="Đóng"
-                className="rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+                className="rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 <X className="size-4" />
               </Toast.Close>

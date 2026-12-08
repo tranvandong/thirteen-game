@@ -550,7 +550,7 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Vị trí chỗ ngồi (tất cả người tham gia đều chỉnh được)              */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="glass-panel overflow-hidden rounded-2xl">
+      <Card className="rounded-2xl border bg-transparent shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
@@ -598,7 +598,7 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Người tham gia                                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="glass-panel overflow-hidden rounded-2xl">
+      <Card className="rounded-2xl border bg-transparent shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
@@ -847,7 +847,7 @@ export default function SettingsPage() {
 
       {/* Dialog chỉnh sửa tên nhân vật */}
       <Dialog open={nameDialogOpen} onOpenChange={setNameDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 text-white ring-1 ring-inset ring-white/10">
+        <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <DialogHeader>
             <DialogTitle className="text-white">Chỉnh sửa tên nhân vật</DialogTitle>
             <DialogDescription className="text-white/60">
@@ -894,7 +894,7 @@ export default function SettingsPage() {
 
       {/* Dialog chỉnh sửa giáp */}
       <Dialog open={armorDialogOpen} onOpenChange={setArmorDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 text-white ring-1 ring-inset ring-white/10">
+        <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <DialogHeader>
             <DialogTitle className="text-white">Chỉnh sửa giáp</DialogTitle>
             <DialogDescription className="text-white/60">
@@ -944,7 +944,7 @@ export default function SettingsPage() {
           if (!open) setKickTarget(null);
         }}
       >
-        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 text-white ring-1 ring-inset ring-white/10">
+        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Đá {kickTarget?.name} khỏi phòng?

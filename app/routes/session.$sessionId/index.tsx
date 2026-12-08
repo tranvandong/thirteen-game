@@ -193,7 +193,7 @@ function ScoreRow({
         score > 0
           ? "border-emerald-300/25 bg-emerald-400/10 shadow-sm shadow-emerald-500/10"
           : score === 0
-            ? "glass-soft"
+            ? "border-white/15 bg-transparent"
             : "border-red-400/25 bg-red-500/10 shadow-sm shadow-red-500/10",
       )}
     >
@@ -233,7 +233,7 @@ function ScoreRow({
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border glass-panel border-dashed border-white/20 p-8 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-transparent p-8 text-center">
       <div className="mb-4 flex size-14 items-center justify-center rounded-3xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
         <Trophy className="size-7" />
       </div>
@@ -574,7 +574,7 @@ export default function SessionScoreboard({
   return (
     <main className="mx-auto max-w-3xl px-4 py-4 pb-32">
       {/* Ranking list */}
-      <Card className="glass-panel overflow-hidden rounded-2xl">
+      <Card className="overflow-hidden rounded-2xl border bg-transparent shadow-none">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
