@@ -34,8 +34,7 @@ import { cn } from "~/lib/utils";
  *   lớn, có dấu hiệu chọn rõ ràng thay vì chỉ bấm được đúng chữ
  * - Bộ đếm heo tách hàng riêng, có nhãn "Heo đỏ / Heo đen" + nút
  *   −/+ cỡ to (dễ bấm trên điện thoại)
- * - Dòng tóm tắt trực quan "A 🔒 B, C" trước khi Chốt + giải thích
- *   vì sao nút Chốt đang disabled
+ * - Giải thích vì sao nút Chốt đang disabled khi thiếu lựa chọn
  * - Đường khóa chuyển xanh + sáng khi form hoàn tất ("sẵn sàng khóa")
  * - Đền bài: có mô tả nghĩa luật, đánh số bước 1/2 và nút "Bỏ đền"
  *   rõ chữ thay vì chỉ dấu ✕
@@ -322,16 +321,16 @@ export function NhotBaiDialog({
                                   key={t}
                                   className="flex flex-1 items-center justify-between gap-1 rounded-xl border border-white/10 bg-black/25 px-2 py-1.5"
                                 >
-                                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
-                                    <PiggyBank
-                                      className={cn(
-                                        "size-3.5",
-                                        t === "do"
-                                          ? "text-red-400"
-                                          : "text-white/50",
-                                      )}
-                                    />
-                                    {t === "do" ? "Heo đỏ" : "Heo đen"}
+                                  <span
+                                    className={cn(
+                                      "rounded-full p-1 font-black",
+                                      t === "den"
+                                        ? "bg-neutral-200 text-neutral-900"
+                                        : "bg-red-500 text-white",
+                                      count > 0 ? "" : "opacity-50",
+                                    )}
+                                  >
+                                    <PiggyBank className="size-4" />
                                   </span>
                                   <span className="flex items-center gap-1">
                                     <button
@@ -370,34 +369,6 @@ export function NhotBaiDialog({
               </div>
             </div>
           </div>
-
-          {/* ── Tóm tắt trực quan trước khi chốt ── */}
-          {canConfirm && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2">
-              <span className="inline-flex items-center gap-1 text-xs font-black text-amber-300">
-                <UserLock className="size-3.5" />
-                {pShort(nhotForm.nhotterId)}
-              </span>
-              <Lock className="size-3.5 text-white/35" />
-              {nhotForm.victims.map((v) => {
-                const heoTotal = (v.heo?.do ?? 0) + (v.heo?.den ?? 0);
-                return (
-                  <span
-                    key={v.victimId}
-                    className="inline-flex items-center gap-1 rounded-full border border-red-400/30 bg-red-500/15 px-2 py-0.5 text-xs font-black text-red-300"
-                  >
-                    {pShort(v.victimId)}
-                    {heoTotal > 0 && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-white/60">
-                        <PiggyBank className="size-3" />
-                        {heoTotal}
-                      </span>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-          )}
 
           {/* ── Đền bài: lồng bên trong dialog Nhốt Bài, không tách riêng ── */}
           {showDenBai && (
