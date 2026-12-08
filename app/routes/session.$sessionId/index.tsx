@@ -7,7 +7,7 @@ import { rounds } from "~/db/schema/rounds";
 import { eq, desc } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Trophy, Shield, Share2, Download } from "lucide-react";
-import { cn } from "~/lib/utils";
+import { cn, GLASS_PANEL } from "~/lib/utils";
 import { getRoundMeta } from "~/lib/round.server";
 import {
   useLoaderData,
@@ -574,7 +574,7 @@ export default function SessionScoreboard({
   return (
     <main className="mx-auto max-w-3xl px-4 py-4 pb-32">
       {/* Ranking list */}
-      <Card className="overflow-hidden rounded-2xl border bg-transparent shadow-none">
+      <Card className={`overflow-hidden rounded-2xl ${GLASS_PANEL}`}>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">

@@ -16,7 +16,7 @@ import {
 import { History, LockKeyhole, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useGameConfig } from "~/stores/useSessionStore";
-import { cn } from "~/lib/utils";
+import { cn, GLASS_PANEL } from "~/lib/utils";
 // NOTE: adjust this import to wherever useGameConfig actually lives in your app
 
 export interface RoundPlayerResult {
@@ -447,7 +447,7 @@ function RoundTable({
   onSelectRound: (round: HistoryLoaderData["rounds"][number]) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border bg-transparent shadow-none">
+    <div className={`overflow-hidden rounded-2xl ${GLASS_PANEL}`}>
       <div className="h-[65vh] overflow-y-auto z-0 relative">
         <table className="w-full table-fixed caption-bottom text-sm">
           <thead>

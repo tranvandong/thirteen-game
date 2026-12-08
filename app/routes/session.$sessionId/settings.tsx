@@ -70,6 +70,7 @@ import {
   deselectPlayer,
 } from "~/lib/socket.client";
 import { addToast } from "~/stores/useToastStore";
+import { GLASS_PANEL } from "~/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Loader — chỉ fetch những gì store không có
@@ -550,7 +551,7 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Vị trí chỗ ngồi (tất cả người tham gia đều chỉnh được)              */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="rounded-2xl border bg-transparent shadow-none">
+      <Card className={`rounded-2xl ${GLASS_PANEL}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
@@ -598,7 +599,7 @@ export default function SettingsPage() {
       {/* ------------------------------------------------------------------ */}
       {/* Người tham gia                                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="rounded-2xl border bg-transparent shadow-none">
+      <Card className={`rounded-2xl ${GLASS_PANEL}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">

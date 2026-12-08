@@ -49,10 +49,10 @@ import {
   ChartLegendContent,
   type ChartConfig,
 } from "~/components/ui/chart";
+import { GLASS_PANEL } from "~/lib/utils";
 
-// Card kính tối đồng bộ style game (nền felt của layout)
-const CHART_CARD_CLS =
-  "rounded-2xl border bg-transparent shadow-none";
+// Card kính mờ đồng bộ style game (nền felt của layout)
+const CHART_CARD_CLS = `${GLASS_PANEL} rounded-2xl`;
 
 // ── Tiện ích hiển thị cho bảng Heo (chặt heo) ────────────────
 const AVATAR_CLS = [

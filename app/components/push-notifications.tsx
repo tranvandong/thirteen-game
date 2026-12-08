@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Bell, BellRing, ShieldAlert, Smartphone } from "lucide-react";
 import { useSession, useCurrentParticipant } from "~/stores/useSessionStore";
+import { GLASS_PANEL } from "~/lib/utils";
 import { getOrCreateFingerprint } from "~/helpers/fingerprint.helper";
 import {
   pushSupported,
@@ -114,7 +115,7 @@ export function PushNotificationsCard() {
 
   if (status === "loading") {
     return (
-      <Card className="rounded-2xl border bg-transparent shadow-none">
+      <Card className={`rounded-2xl ${GLASS_PANEL}`}>
         <CardContent className="p-4 text-sm text-white/60">
           Đang kiểm tra thông báo…
         </CardContent>
@@ -124,7 +125,7 @@ export function PushNotificationsCard() {
 
   if (status === "unsupported") {
     return (
-      <Card className="rounded-2xl border bg-transparent shadow-none">
+      <Card className={`rounded-2xl ${GLASS_PANEL}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
@@ -144,7 +145,7 @@ export function PushNotificationsCard() {
   }
 
   return (
-    <Card className="rounded-2xl border bg-transparent shadow-none">
+    <Card className={`rounded-2xl ${GLASS_PANEL}`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
           <div className="flex items-center justify-center size-8 rounded-full bg-primary/10 text-primary">
