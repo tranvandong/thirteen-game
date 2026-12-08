@@ -15,11 +15,9 @@ import {
 } from "~/components/ui/dialog";
 import {
   Crown,
-  Flame,
   History,
   LockKeyhole,
   MousePointerClick,
-  Sparkles,
   Trophy,
   X,
 } from "lucide-react";
@@ -285,45 +283,6 @@ type GameConfig = {
   nhotBystanderPenalty: number;
 };
 
-// Màu avatar theo thứ tự người chơi (đồng bộ trang Biểu Đồ)
-const AVATAR_CLS = [
-  "bg-chart-1/15 text-chart-1",
-  "bg-chart-2/15 text-chart-2",
-  "bg-chart-3/15 text-chart-3",
-  "bg-chart-4/15 text-chart-4",
-];
-
-/** Cờ hiệu đánh dấu ván có khạp / sảnh (icon đồng bộ trang tạo phòng) */
-function BonusBadges({
-  hadKhap,
-  hadSanh,
-}: {
-  hadKhap: boolean;
-  hadSanh: boolean;
-}) {
-  if (!hadKhap && !hadSanh) return null;
-  return (
-    <span className="flex items-center justify-center gap-1">
-      {hadKhap && (
-        <span
-          title="Có khạp"
-          className="flex size-4 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-300/40"
-        >
-          <Flame className="size-2.5" />
-        </span>
-      )}
-      {hadSanh && (
-        <span
-          title="Có sảnh"
-          className="flex size-4 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 ring-1 ring-amber-300/40"
-        >
-          <Sparkles className="size-2.5" />
-        </span>
-      )}
-    </span>
-  );
-}
-
 function RoundDetailDialog({
   round,
   players,
@@ -519,20 +478,13 @@ function RoundTable({
               <th className="sticky top-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] font-black uppercase tracking-wide text-white/80 backdrop-blur-sm">
                 Ván
               </th>
-              {players.map((player, index) => (
+              {players.map((player) => (
                 <th
                   key={player.id}
                   className="sticky top-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
                 >
-                  <span className="flex items-center justify-center gap-1.5">
-                    <span
-                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-black uppercase ${AVATAR_CLS[index % AVATAR_CLS.length]}`}
-                    >
-                      {player.shortName.charAt(0)}
-                    </span>
-                    <span className="max-w-full truncate font-black text-white uppercase">
-                      {player.shortName}
-                    </span>
+                  <span className="block max-w-full truncate font-black text-white uppercase">
+                    {player.shortName}
                   </span>
                 </th>
               ))}
@@ -560,31 +512,25 @@ function RoundTable({
                     {isBonusRound && (
                       <span className="absolute inset-y-0.5 left-0 w-0.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
                     )}
-                    <span className="flex flex-col items-center gap-1">
-                      <span
-                        title={
-                          isBonusRound
-                            ? [
-                                round.hadKhap && "Có khạp",
-                                round.hadSanh && "Có sảnh",
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")
-                            : undefined
-                        }
-                        className={cn(
-                          "inline-flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-xs font-black tabular-nums",
-                          isBonusRound
-                            ? "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/40"
-                            : "bg-white/10 text-white/80",
-                        )}
-                      >
-                        {round.roundNo}
-                      </span>
-                      <BonusBadges
-                        hadKhap={round.hadKhap}
-                        hadSanh={round.hadSanh}
-                      />
+                    <span
+                      title={
+                        isBonusRound
+                          ? [
+                              round.hadKhap && "Có khạp",
+                              round.hadSanh && "Có sảnh",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : undefined
+                      }
+                      className={cn(
+                        "inline-flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-xs font-black tabular-nums",
+                        isBonusRound
+                          ? "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-sm shadow-amber-500/40"
+                          : "bg-white/10 text-white/80",
+                      )}
+                    >
+                      {round.roundNo}
                     </span>
                   </td>
                   {round.scores.map((score, index) => (
@@ -706,13 +652,9 @@ export default function HistoryPage() {
                 Lịch sử ván đấu
               </h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] font-semibold text-white/50">
-                <span className="inline-flex items-center gap-1">
-                  <Flame className="size-3 text-emerald-300" />
-                  Có khạp
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="size-3 text-amber-300" />
-                  Có sảnh
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-sm bg-gradient-to-b from-amber-300 to-amber-500" />
+                  Ván có khạp / sảnh
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <MousePointerClick className="size-3 text-white/40" />
