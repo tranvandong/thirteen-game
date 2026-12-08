@@ -628,7 +628,7 @@ export default function SessionLayout() {
               <img
                 src="/logo.png"
                 alt="Thirteen Game"
-                className="size-10 shrink-0 rounded-2xl object-contain shadow-lg shadow-black/25 ring-1 ring-white/15 transition group-hover:scale-[1.03]"
+                className="size-10 shrink-0 object-contain transition group-hover:scale-[1.03]"
               />
               <div className="min-w-0">
                 <p className="truncate text-sm font-black uppercase tracking-wide text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]">
