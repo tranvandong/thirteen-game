@@ -148,7 +148,7 @@ function PlayerCard({
       onClick={isSelectable && !isFixed ? onToggleSelect : undefined}
       className={`
         relative flex flex-col rounded-3xl border-2 p-4 transition-all duration-200
-        ${isSelected || isFixed ? `${rankStyle.border} ${meta.bgColor}` : "border-border/60 bg-card/80"}
+        ${isSelected || isFixed ? `${rankStyle.border} ${meta.bgColor}` : "glass-soft"}
         ${isSelectable && !isFixed ? "cursor-pointer hover:scale-[1.02] active:scale-[0.98]" : ""}
         ${!isSelectable && !isFixed ? "opacity-60" : ""}
         ${isFixed ? "shadow-lg" : "shadow-sm"}

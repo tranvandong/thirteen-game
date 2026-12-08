@@ -28,9 +28,9 @@ const chatBubbleMessageVariants = cva(
       variant: {
         user: "bg-primary text-primary-foreground rounded-br-sm",
         assistant:
-          "bg-muted text-foreground rounded-bl-sm border border-border/60",
+          "bg-black/30 text-white rounded-bl-sm border border-white/15 backdrop-blur-md dark:bg-black/50",
         system:
-          "bg-muted/50 text-muted-foreground rounded-2xl border border-border/40 text-center",
+          "bg-black/30 text-white/70 rounded-2xl border border-white/15 text-center backdrop-blur-md dark:bg-black/50",
       },
     },
     defaultVariants: {

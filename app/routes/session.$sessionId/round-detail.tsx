@@ -39,20 +39,20 @@ export default function RoundDetailPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="p-6">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-800 mb-8">
+        <h1 className="text-3xl font-bold text-white mb-8">
           Ván #{loaderData.round.roundNo}
         </h1>
         <div className="space-y-3">
           {loaderData.results.map((result: any) => (
             <div
               key={result.id}
-              className="bg-white rounded-lg shadow p-6 flex justify-between items-center"
+              className="glass-panel rounded-2xl p-6 flex justify-between items-center"
             >
               <div>
-                <p className="font-bold text-gray-800">{result.playerName}</p>
-                <p className="text-sm text-gray-600">Hạng {result.rank}</p>
+                <p className="font-bold text-white">{result.playerName}</p>
+                <p className="text-sm text-white/60">Hạng {result.rank}</p>
               </div>
-              <p className={`text-2xl font-bold ${result.score >= 0 ? "text-green-600" : "text-red-600"}`}>
+              <p className={`text-2xl font-bold ${result.score >= 0 ? "text-emerald-300" : "text-red-300"}`}>
                 {result.score > 0 ? "+" : ""}{result.score}
               </p>
             </div>

@@ -69,7 +69,7 @@ export function SessionQRCode() {
   if (!session) return null;
 
   return (
-    <div className="overflow-hidden rounded-2xl border bg-transparent p-5 shadow-none relative z-0">
+    <div className="glass-panel relative z-0 overflow-hidden rounded-2xl p-5">
       <div className="flex flex-col items-center gap-5">
         <div className="flex items-center gap-2 text-sm font-bold text-white/70">
           <QrCode className="size-4 text-chart-4" />

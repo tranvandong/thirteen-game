@@ -304,7 +304,7 @@ function RoundDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
+      <DialogContent className="rounded-[2rem] border-white/15 bg-black/30 backdrop-blur-md dark:bg-black/50 text-white ring-1 ring-inset ring-white/10">
         <DialogHeader>
           <DialogTitle className="text-lg font-black uppercase text-white">
             ván {round.roundNo}
@@ -348,7 +348,7 @@ function RoundDetailDialog({
                     ? "border-chart-2/40 bg-chart-2/5"
                     : isNhotVictim
                       ? "border-red-400/40 bg-red-500/10"
-                      : "border-white/15 bg-transparent",
+                      : "glass-soft",
                 ].join(" ")}
               >
                 <div className="flex items-center justify-between gap-1 w-full">
@@ -447,19 +447,19 @@ function RoundTable({
   onSelectRound: (round: HistoryLoaderData["rounds"][number]) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border bg-transparent shadow-none">
+    <div className="glass-panel overflow-hidden rounded-2xl">
       <div className="h-[65vh] overflow-y-auto z-0 relative">
         <table className="w-full table-fixed caption-bottom text-sm">
           <thead>
-            <tr className="border-b border-white/15 bg-[var(--felt-to)]/75">
+            <tr className="border-b border-white/15 bg-black/45">
               {/* ✅ sticky trực tiếp trên <th>, không phải <thead> hay <tr> */}
-              <th className="sticky top-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] font-black uppercase tracking-wide text-white/80 backdrop-blur-sm">
+              <th className="sticky top-0 z-20 w-12 bg-black/45 p-2 text-center text-[10px] font-black uppercase tracking-wide text-white/80 backdrop-blur-sm">
                 Ván
               </th>
               {players.map((player) => (
                 <th
                   key={player.id}
-                  className="sticky top-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
+                  className="sticky top-0 z-20 bg-black/45 p-2 text-center backdrop-blur-sm"
                 >
                   <span className="max-w-full truncate font-black text-white uppercase">
                     {player.shortName}
@@ -517,15 +517,15 @@ function RoundTable({
           </tbody>
 
           <tfoot>
-            <tr className="border-t border-white/15 bg-[var(--felt-to)]/75 font-bold">
+            <tr className="border-t border-white/15 bg-black/45 font-bold">
               {/* ✅ sticky bottom trực tiếp trên <td> */}
-              <td className="sticky bottom-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] uppercase tracking-wide text-white/70 backdrop-blur-sm">
+              <td className="sticky bottom-0 z-20 w-12 bg-black/45 p-2 text-center text-[10px] uppercase tracking-wide text-white/70 backdrop-blur-sm">
                 Tổng
               </td>
               {players.map((player, index) => (
                 <td
                   key={player.id}
-                  className="sticky bottom-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
+                  className="sticky bottom-0 z-20 bg-black/45 p-2 text-center backdrop-blur-sm"
                 >
                   <ScorePill score={playerTotals[index] ?? 0} />
                 </td>
