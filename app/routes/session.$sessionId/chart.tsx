@@ -517,7 +517,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       const chartH = 180;
       const legendRowH = 22;
       const hasRecords = Boolean(bestRound && worstRound && cumPeak && cumTrough);
-      const legendRows = Math.ceil(players.length / 2);
+      const legendCols = Math.max(1, Math.min(4, players.length));
+      const legendRows = Math.ceil(players.length / legendCols);
       const recordsH = hasRecords ? 70 : 0;
       const height =
         padding +
@@ -713,14 +714,14 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         ctx.stroke();
       });
 
-      // Chú thích người chơi (2 người / hàng)
+      // Chú thích người chơi (4 người / hàng)
       let legendY = plotB + 36;
-      ctx.font = '600 11px "SFU Freeway"';
       ctx.textBaseline = "middle";
+      const legendColW = (width - padding * 2) / legendCols;
       players.forEach((p, i) => {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const x = padding + col * ((width - padding * 2) / 2);
+        const col = i % legendCols;
+        const row = Math.floor(i / legendCols);
+        const x = padding + col * legendColW;
         const y = legendY + row * legendRowH;
         ctx.beginPath();
         ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
@@ -728,7 +729,15 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.textAlign = "left";
-        ctx.fillText(p.name.toUpperCase(), x + 14, y);
+        ctx.font = '600 10px "SFU Freeway"';
+        // Thu gọn tên bằng "…" nếu tràn cột (trừ chấm + khoảng cách)
+        let label = p.name.toUpperCase();
+        const maxTextW = legendColW - 18;
+        while (label.length > 1 && ctx.measureText(label).width > maxTextW) {
+          label = label.slice(0, -1);
+        }
+        if (label.length < p.name.length) label = `${label.trimEnd()}…`;
+        ctx.fillText(label, x + 14, y);
       });
 
       // ── Bảng kỷ lục ──
