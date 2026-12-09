@@ -72,8 +72,8 @@ function PigMiniStat({
 }) {
   const pct =
     max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
-  const colorText = tone === "win" ? "text-chart-2" : "text-destructive";
-  const colorBar = tone === "win" ? "bg-chart-2" : "bg-destructive";
+  const colorText = tone === "win" ? "text-emerald-300" : "text-red-400";
+  const colorBar = tone === "win" ? "bg-emerald-400" : "bg-red-500";
   return (
     <td className="px-1 py-2 text-center align-middle">
       <div className={`text-sm font-bold tabular-nums ${colorText}`}>
@@ -817,30 +817,30 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="border-b border-white/10">
-                  <th rowSpan={2} className="py-1 pr-2 text-left font-medium">
+                  <th rowSpan={2} className="py-1 pr-2 text-left font-medium text-white">
                     Người chơi
                   </th>
-                  <th colSpan={2} className="py-1 pr-2 text-center font-medium">
+                  <th colSpan={2} className="py-1 pr-2 text-center font-medium text-red-300">
                     Heo đỏ
                   </th>
-                  <th colSpan={2} className="py-1 pr-2 text-center font-medium">
+                  <th colSpan={2} className="py-1 pr-2 text-center font-medium text-neutral-200">
                     Heo đen
                   </th>
-                  <th rowSpan={2} className="px-1 py-2 text-center font-medium">
+                  <th rowSpan={2} className="px-1 py-2 text-center font-medium text-amber-300">
                     Hiệu
                   </th>
                 </tr>
                 <tr className="text-[11px] tracking-wide text-white/60">
-                  <th className="px-1 py-1 text-center font-medium text-chart-2">
+                  <th className="px-1 py-1 text-center font-medium text-emerald-300">
                     Thắng
                   </th>
-                  <th className="px-1 py-1 text-center font-medium text-destructive">
+                  <th className="px-1 py-1 text-center font-medium text-red-400">
                     Thua
                   </th>
-                  <th className="px-1 py-1 text-center font-medium text-chart-2">
+                  <th className="px-1 py-1 text-center font-medium text-emerald-300">
                     Thắng
                   </th>
-                  <th className="px-1 py-1 text-center font-medium text-destructive">
+                  <th className="px-1 py-1 text-center font-medium text-red-400">
                     Thua
                   </th>
                 </tr>
@@ -889,9 +889,9 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                         <span
                           className={`text-sm font-bold tabular-nums ${
                             hieu > 0
-                              ? "text-chart-2"
+                              ? "text-emerald-300"
                               : hieu < 0
-                                ? "text-destructive"
+                                ? "text-red-400"
                                 : "text-white/60"
                           }`}
                         >
