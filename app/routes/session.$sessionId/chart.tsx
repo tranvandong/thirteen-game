@@ -560,58 +560,72 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             </LineChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="flex flex-col gap-1.5 text-sm text-white">
-          {bestRound && (
-            <div className="flex items-center gap-1.5 text-emerald-300">
-              <TrendingUp className="size-4 shrink-0" />
-              <span>
-                Ván đỉnh nhất:{" "}
-                <strong className="font-black">{bestRound.name}</strong>{" "}
-                <span className="tabular-nums">
-                  {bestRound.score > 0 ? `+${bestRound.score}` : bestRound.score}
-                </span>{" "}
-                điểm · ván #{bestRound.roundNo}
-              </span>
+        <CardFooter className="text-sm text-white">
+          {bestRound && worstRound && cumPeak && cumTrough ? (
+            <div className="w-full overflow-hidden rounded-xl border border-white/10">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 bg-white/[0.06]">
+                    <th className="px-2 py-1.5 text-left font-bold text-white/60">
+                      Kỷ lục
+                    </th>
+                    <th className="px-2 py-1.5 text-center font-bold text-white/60">
+                      Điểm ván
+                    </th>
+                    <th className="px-2 py-1.5 text-center font-bold text-white/60">
+                      Tích lũy
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-white/10">
+                    <td className="px-2 py-1.5 font-bold text-emerald-300">
+                      Cao nhất
+                    </td>
+                    <td className="px-2 py-1.5 text-center">
+                      <span className="font-black tabular-nums text-emerald-300">
+                        {bestRound.score > 0
+                          ? `+${bestRound.score}`
+                          : bestRound.score}
+                      </span>
+                      <span className="text-white/70"> - {bestRound.name}</span>
+                      <span className="text-white/40"> · #{bestRound.roundNo}</span>
+                    </td>
+                    <td className="px-2 py-1.5 text-center">
+                      <span className="font-black tabular-nums text-amber-300">
+                        {cumPeak.score > 0 ? `+${cumPeak.score}` : cumPeak.score}
+                      </span>
+                      <span className="text-white/70"> - {cumPeak.name}</span>
+                      <span className="text-white/40"> · #{cumPeak.roundNo}</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-2 py-1.5 font-bold text-red-300">
+                      Thấp nhất
+                    </td>
+                    <td className="px-2 py-1.5 text-center">
+                      <span className="font-black tabular-nums text-red-300">
+                        {worstRound.score > 0
+                          ? `+${worstRound.score}`
+                          : worstRound.score}
+                      </span>
+                      <span className="text-white/70"> - {worstRound.name}</span>
+                      <span className="text-white/40"> · #{worstRound.roundNo}</span>
+                    </td>
+                    <td className="px-2 py-1.5 text-center">
+                      <span className="font-black tabular-nums text-red-300">
+                        {cumTrough.score > 0
+                          ? `+${cumTrough.score}`
+                          : cumTrough.score}
+                      </span>
+                      <span className="text-white/70"> - {cumTrough.name}</span>
+                      <span className="text-white/40"> · #{cumTrough.roundNo}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          )}
-          {worstRound && (
-            <div className="flex items-center gap-1.5 text-red-300">
-              <TrendingDown className="size-4 shrink-0" />
-              <span>
-                Ván thê thảm nhất:{" "}
-                <strong className="font-black">{worstRound.name}</strong>{" "}
-                <span className="tabular-nums">
-                  {worstRound.score > 0 ? `+${worstRound.score}` : worstRound.score}
-                </span>{" "}
-                điểm · ván #{worstRound.roundNo}
-              </span>
-            </div>
-          )}
-          {cumPeak && (
-            <div className="flex items-center gap-1.5 text-amber-300">
-              <Trophy className="size-4 shrink-0" />
-              <span>
-                Tích lũy cao nhất:{" "}
-                <span className="tabular-nums">
-                  {cumPeak.score > 0 ? `+${cumPeak.score}` : cumPeak.score}
-                </span>{" "}
-                — <strong className="font-black">{cumPeak.name}</strong> · ván #
-                {cumPeak.roundNo}
-              </span>
-            </div>
-          )}
-          {cumTrough && (
-            <div className="flex items-center gap-1.5 text-red-300">
-              <TrendingDown className="size-4 shrink-0" />
-              <span>
-                Tích lũy thấp nhất:{" "}
-                <span className="tabular-nums">{cumTrough.score}</span> —{" "}
-                <strong className="font-black">{cumTrough.name}</strong> · ván #
-                {cumTrough.roundNo}
-              </span>
-            </div>
-          )}
-          {!bestRound && (
+          ) : (
             <span className="text-white/60">Chưa có ván nào hoàn thành</span>
           )}
         </CardFooter>
