@@ -13,8 +13,6 @@ import {
   TrendingUp,
   BarChart2,
   TrendingDown,
-  Crown,
-  Activity,
   Flame,
   Spade,
 } from "lucide-react";
@@ -281,15 +279,6 @@ export async function loader({ params }: Route.LoaderArgs) {
     };
   });
 
-  // ── Chart 4: Tổng điểm ──
-  const totalScores = sessionPlayers.map((p) => {
-    const total = totals.find((t) => t.playerId === p.id);
-    return {
-      name: p.name,
-      diem: total?.totalScore ?? 0,
-    };
-  });
-
   // ── Chart 5: Điểm trung bình mỗi ván ──
   const avgData = sessionPlayers.map((p) => {
     const total = totals.find((t) => t.playerId === p.id)?.totalScore ?? 0;
@@ -324,7 +313,6 @@ export async function loader({ params }: Route.LoaderArgs) {
     sanhData,
     khapData,
     pigData,
-    totalScores,
     avgData,
     winRateData,
   };
@@ -340,7 +328,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     sanhData,
     khapData,
     pigData,
-    totalScores,
     avgData,
     winRateData,
   } = loaderData;
@@ -371,12 +358,14 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  // Màu nhất quán giữa line, radar và legend
+  // Màu đường kẻ tương phản CAO nhất quán (line, radar, legend) — tông
+  // neon sáng rực tách biệt rõ trên nền felt tối; kèm chấm đầu đường
+  // trắng viền màu ở LineChart để phân biệt từng người chơi
   const CHART_COLORS = [
-    "var(--chart-1)",
-    "var(--chart-2)",
-    "var(--chart-3)",
-    "var(--chart-4)",
+    "#fde047", // vàng chanh
+    "#22d3ee", // cyan
+    "#f472b6", // hồng neon
+    "#4ade80", // xanh lá neon
   ];
 
   const lineChartConfig = Object.fromEntries(
@@ -403,15 +392,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     am: { label: "Thua", color: "var(--destructive)" },
   } satisfies ChartConfig;
 
-  const avgChartConfig = {
-    avg: { label: "Điểm TB/ván", color: "var(--chart-4)" },
-  } satisfies ChartConfig;
-
   const winRateChartConfig = rankChartConfig;
-
-  const totalScoreConfig = {
-    diem: { label: "Tổng điểm", color: "var(--chart-2)" },
-  } satisfies ChartConfig;
 
   // Radar: hồ sơ người chơi (các chỉ số được chuẩn hóa 0-100)
   const maxAvg = Math.max(1, ...avgData.map((a) => a.avg));
@@ -458,11 +439,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     ]),
   ) satisfies ChartConfig;
 
-  // ── KPI insights ──
-  const leader = totalScores.reduce(
-    (best, cur) => (cur.diem > (best?.diem ?? -Infinity) ? cur : best),
-    totalScores[0],
-  );
+  // ── Người nổi bật (dùng ở footer biểu đồ xếp hạng) ──
   const topRank = rankData.reduce(
     (best, cur) => (cur.nhat > (best?.nhat ?? -1) ? cur : best),
     rankData[0],
@@ -471,48 +448,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     (best, cur) => (cur.tu > (best?.tu ?? -1) ? cur : best),
     rankData[0],
   );
-  const topAvg = avgData.reduce(
-    (best, cur) => (cur.avg > (best?.avg ?? -Infinity) ? cur : best),
-    avgData[0],
-  );
-  const totalPool = totalScores.reduce((sum, t) => sum + t.diem, 0);
-
-  const kpis: {
-    label: string;
-    name?: string;
-    value: string;
-    icon: typeof Crown;
-    cls: string;
-  }[] = [
-    {
-      label: "Dẫn đầu",
-      name: leader?.name,
-      value: leader ? `${leader.diem}` : "—",
-      icon: Crown,
-      cls: "bg-chart-2/10 text-chart-2",
-    },
-    {
-      label: "Về nhất nhiều nhất",
-      name: topRank?.name,
-      value: topRank ? `${topRank.nhat} lần` : "—",
-      icon: TrendingUp,
-      cls: "bg-chart-4/10 text-chart-4",
-    },
-    {
-      label: "Về tư nhiều nhất",
-      name: topRank2?.name,
-      value: topRank2 ? `${topRank2.tu} lần` : "—",
-      icon: TrendingDown,
-      cls: "bg-destructive/10 text-destructive",
-    },
-    {
-      label: "Điểm TB/ván cao nhất",
-      name: topAvg?.name,
-      value: topAvg ? `${topAvg.avg}` : "—",
-      icon: Activity,
-      cls: "bg-chart-1/10 text-chart-1",
-    },
-  ];
 
   // Tổng heo toàn bàn (để hiển thị ở footer chart Heo)
   const totalRedThang = pigData.reduce((s, d) => s + d.doThang, 0);
@@ -536,76 +471,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         <h1 className="text-lg font-black uppercase tracking-wide text-white">Biểu Đồ</h1>
       </div>
 
-      {/* ── KPI insights ── */}
-      <div className="grid grid-cols-2 gap-2">
-        {kpis.map((k) => {
-          const Icon = k.icon;
-          return (
-            <Card key={k.label} className={CHART_CARD_CLS}>
-              <CardContent className="flex items-center gap-3 p-3">
-                <div
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${k.cls}`}
-                >
-                  <Icon className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide text-white/60">
-                    {k.label}
-                  </p>
-                  <p className="truncate text-sm font-bold text-white">
-                    {k.name}
-                  </p>
-                  <p className={`text-xs font-semibold ${k.cls}`}>{k.value}</p>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* ── 0. Tổng điểm (nâng cấp từ chart cũ) ── */}
-      <Card className={CHART_CARD_CLS}>
-        <CardHeader>
-          <CardTitle className="text-white">Tổng điểm</CardTitle>
-          <CardDescription className="text-white/60">
-            Tổng điểm tích lũy của từng người chơi sau {roundCount} ván
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={totalScoreConfig}>
-            <BarChart
-              data={totalScores}
-              margin={{ top: 20, right: 0, left: 0, bottom: 5 }}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="name"
-                tickLine={false}
-                tickMargin={10}
-                axisLine={false}
-              />
-              <YAxis tickLine={false} axisLine={false} width={28} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="dashed" />}
-              />
-              <Bar dataKey="diem" fill="var(--color-diem)" radius={4}>
-                <LabelList
-                  dataKey="diem"
-                  position="top"
-                  fontSize={12}
-                  className="fill-white"
-                />
-              </Bar>
-            </BarChart>
-          </ChartContainer>
-        </CardContent>
-        <CardFooter className="text-sm text-white/60">
-          Tổng điểm toàn bàn: {totalPool} điểm
-        </CardFooter>
-      </Card>
-
-      {/* ── 1. Điểm tích lũy (đã sửa: màu đồng bộ, hiện nhãn trục X) ── */}
+      {/* ── 1. Điểm tích lũy ── */}
       <Card className={CHART_CARD_CLS}>
         <CardHeader>
           <CardTitle className="text-white">Điểm tích lũy</CardTitle>
@@ -613,20 +479,25 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           <ChartContainer config={lineChartConfig} className="relative z-0">
-            <LineChart data={roundScores} margin={{ left: 4, right: 4 }}>
-              <CartesianGrid vertical={false} />
+            <LineChart data={roundScores} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+              <CartesianGrid
+                vertical={false}
+                stroke="rgba(255,255,255,0.08)"
+              />
               <XAxis
                 dataKey="van"
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
+                tick={{ fill: "rgba(255,255,255,0.75)", fontSize: 11 }}
                 tickFormatter={(v: string) => v.replace("Ván ", "")}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
                 tickMargin={4}
-                width={28}
+                width={32}
+                tick={{ fill: "rgba(255,255,255,0.75)", fontSize: 11 }}
               />
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
               <ChartLegend content={<ChartLegendContent />} />
@@ -634,11 +505,17 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                 <Line
                   key={p.id}
                   dataKey={`p${i + 1}`}
+                  name={p.name}
                   type="monotone"
                   stroke={`var(--color-p${i + 1})`}
-                  strokeWidth={2}
-                  dot={{ r: 0 }}
-                  activeDot={{ r: 5 }}
+                  strokeWidth={3}
+                  dot={{
+                    r: 0,
+                    fill: "#ffffff",
+                    stroke: `var(--color-p${i + 1})`,
+                    strokeWidth: 2,
+                  }}
+                  activeDot={{ r: 6, strokeWidth: 2 }}
                 />
               ))}
             </LineChart>
@@ -704,58 +581,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         </CardFooter>
       </Card>
 
-      {/* ── 3. Điểm trung bình mỗi ván ── */}
-      <Card className={CHART_CARD_CLS}>
-        <CardHeader>
-          <CardTitle className="text-white">Điểm trung bình mỗi ván</CardTitle>
-          <CardDescription className="text-white/60">
-            Tổng điểm chia cho số ván tham gia
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={avgChartConfig} className="relative z-10">
-            <BarChart
-              data={avgData}
-              margin={{ top: 20, right: 0, left: 0, bottom: 5 }}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="name"
-                tickLine={false}
-                tickMargin={10}
-                axisLine={false}
-              />
-              <YAxis tickLine={false} axisLine={false} width={28} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="dashed" />}
-              />
-              <Bar dataKey="avg" fill="var(--color-avg)" radius={4}>
-                <LabelList
-                  dataKey="avg"
-                  position="top"
-                  fontSize={12}
-                  className="fill-white"
-                />
-              </Bar>
-            </BarChart>
-          </ChartContainer>
-        </CardContent>
-        <CardFooter className="text-sm text-white/60">
-          Trung bình toàn bàn:{" "}
-          {avgData.length > 0
-            ? `${
-                Math.round(
-                  (avgData.reduce((s, a) => s + a.avg, 0) / avgData.length) *
-                    10,
-                ) / 10
-              }`
-            : "0"}{" "}
-          điểm/ván
-        </CardFooter>
-      </Card>
-
-      {/* ── 4. Hồ sơ người chơi (radar) ── */}
+      {/* ── 3. Hồ sơ người chơi (radar) ── */}
       <Card className={CHART_CARD_CLS}>
         <CardHeader>
           <CardTitle className="text-white">Hồ sơ người chơi</CardTitle>
