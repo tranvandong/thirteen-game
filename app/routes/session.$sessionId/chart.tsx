@@ -13,6 +13,7 @@ import {
   TrendingUp,
   BarChart2,
   TrendingDown,
+  Trophy,
   Flame,
   Spade,
 } from "lucide-react";
@@ -243,6 +244,25 @@ export async function loader({ params }: Route.LoaderArgs) {
     if (!worstRound || row.score < worstRound.score) worstRound = item;
   }
 
+  // ── Cực điểm lũy kế: điểm tích lũy cao nhất / thấp nhất từng đạt ──
+  //    (duyệt roundScores — điểm cộng dồn sau mỗi ván của từng người chơi)
+  type CumRecord = { name: string; score: number; roundNo: number };
+  const cumRecords: CumRecord[] = roundScores.flatMap((rs) => {
+    const roundNo = Number(String(rs.van ?? "").replace("Ván ", "")) || 0;
+    return sessionPlayers.flatMap((p, i) => {
+      const v = rs[`p${i + 1}`];
+      return typeof v === "number" ? [{ name: p.name, score: v, roundNo }] : [];
+    });
+  });
+  const cumPeak: CumRecord | null =
+    cumRecords.length > 0
+      ? cumRecords.reduce((best, cur) => (cur.score > best.score ? cur : best))
+      : null;
+  const cumTrough: CumRecord | null =
+    cumRecords.length > 0
+      ? cumRecords.reduce((worst, cur) => (cur.score < worst.score ? cur : worst))
+      : null;
+
   // ── Chart 2: Số lần về nhất / nhì / ba / tư ──
   const rankData = sessionPlayers.map((p) => {
     const counts = rankCountMap.get(p.id) ?? { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -322,6 +342,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     roundScores,
     bestRound,
     worstRound,
+    cumPeak,
+    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -339,6 +361,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     roundScores,
     bestRound,
     worstRound,
+    cumPeak,
+    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -560,6 +584,30 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   {worstRound.score > 0 ? `+${worstRound.score}` : worstRound.score}
                 </span>{" "}
                 điểm · ván #{worstRound.roundNo}
+              </span>
+            </div>
+          )}
+          {cumPeak && (
+            <div className="flex items-center gap-1.5 text-amber-300">
+              <Trophy className="size-4 shrink-0" />
+              <span>
+                Tích lũy cao nhất:{" "}
+                <span className="tabular-nums">
+                  {cumPeak.score > 0 ? `+${cumPeak.score}` : cumPeak.score}
+                </span>{" "}
+                — <strong className="font-black">{cumPeak.name}</strong> · ván #
+                {cumPeak.roundNo}
+              </span>
+            </div>
+          )}
+          {cumTrough && (
+            <div className="flex items-center gap-1.5 text-red-300">
+              <TrendingDown className="size-4 shrink-0" />
+              <span>
+                Tích lũy thấp nhất:{" "}
+                <span className="tabular-nums">{cumTrough.score}</span> —{" "}
+                <strong className="font-black">{cumTrough.name}</strong> · ván #
+                {cumTrough.roundNo}
               </span>
             </div>
           )}
