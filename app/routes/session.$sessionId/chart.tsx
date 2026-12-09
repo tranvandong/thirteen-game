@@ -232,6 +232,17 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   const roundScores = Object.values(cumulativeMap);
 
+  // ── Kỷ lục ván: điểm cao nhất / thấp nhất trong một ván ──
+  let bestRound: { name: string; score: number; roundNo: number } | null = null;
+  let worstRound: { name: string; score: number; roundNo: number } | null = null;
+  for (const row of roundScoreRows) {
+    const name =
+      sessionPlayers.find((p) => p.id === row.playerId)?.name ?? "—";
+    const item = { name, score: row.score, roundNo: row.roundNo };
+    if (!bestRound || row.score > bestRound.score) bestRound = item;
+    if (!worstRound || row.score < worstRound.score) worstRound = item;
+  }
+
   // ── Chart 2: Số lần về nhất / nhì / ba / tư ──
   const rankData = sessionPlayers.map((p) => {
     const counts = rankCountMap.get(p.id) ?? { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -309,6 +320,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     players: sessionPlayers,
     roundCount: sessionRounds.length,
     roundScores,
+    bestRound,
+    worstRound,
     rankData,
     sanhData,
     khapData,
@@ -324,6 +337,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     players,
     roundCount,
     roundScores,
+    bestRound,
+    worstRound,
     rankData,
     sanhData,
     khapData,
@@ -521,8 +536,36 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             </LineChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-white/60">
-          Tổng {roundCount} ván đấu đã hoàn thành
+        <CardFooter className="flex flex-col gap-1.5 text-sm text-white">
+          {bestRound && (
+            <div className="flex items-center gap-1.5 text-emerald-300">
+              <TrendingUp className="size-4 shrink-0" />
+              <span>
+                Ván đỉnh nhất:{" "}
+                <strong className="font-black">{bestRound.name}</strong>{" "}
+                <span className="tabular-nums">
+                  {bestRound.score > 0 ? `+${bestRound.score}` : bestRound.score}
+                </span>{" "}
+                điểm · ván #{bestRound.roundNo}
+              </span>
+            </div>
+          )}
+          {worstRound && (
+            <div className="flex items-center gap-1.5 text-red-300">
+              <TrendingDown className="size-4 shrink-0" />
+              <span>
+                Ván thê thảm nhất:{" "}
+                <strong className="font-black">{worstRound.name}</strong>{" "}
+                <span className="tabular-nums">
+                  {worstRound.score > 0 ? `+${worstRound.score}` : worstRound.score}
+                </span>{" "}
+                điểm · ván #{worstRound.roundNo}
+              </span>
+            </div>
+          )}
+          {!bestRound && (
+            <span className="text-white/60">Chưa có ván nào hoàn thành</span>
+          )}
         </CardFooter>
       </Card>
 
