@@ -16,7 +16,12 @@ import {
   Trophy,
   Flame,
   Spade,
+  Share2,
+  Download,
 } from "lucide-react";
+import { Button } from "~/components/ui/button";
+import { useState } from "react";
+import { addToast } from "~/stores/useToastStore";
 import {
   CartesianGrid,
   Line,
@@ -355,6 +360,8 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 // ── Component ────────────────────────────────────────────────
 export default function ChartPage({ loaderData }: Route.ComponentProps) {
+  const { sessionId: sessionCode } = useParams();
+  const [isExporting, setIsExporting] = useState(false);
   const {
     players,
     roundCount,
@@ -500,6 +507,368 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
   const maxBlackWon = Math.max(1, ...pigData.map((d) => d.denThang));
   const maxBlackLost = Math.max(1, ...pigData.map((d) => Math.abs(d.denThua)));
 
+  // ── Vẽ biểu đồ Điểm tích lũy ra canvas (ảnh chia sẻ) ──
+  // Pattern giống buildScoreboardBlob ở trang xếp hạng: canvas scale 2x,
+  // font SFU Freeway, dùng chung cho nút Chia sẻ và Tải xuống.
+  const buildCumulativeBlob = async (): Promise<Blob | null> => {
+    try {
+      const width = 360;
+      const padding = 28;
+      const chartH = 180;
+      const legendRowH = 22;
+      const hasRecords = Boolean(bestRound && worstRound && cumPeak && cumTrough);
+      const legendRows = Math.ceil(players.length / 2);
+      const recordsH = hasRecords ? 70 : 0;
+      const height =
+        padding +
+        58 + // tiêu đề + phụ đề
+        chartH +
+        legendRows * legendRowH +
+        (hasRecords ? recordsH + 12 : 0) +
+        padding;
+
+      const fonts = [
+        new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayLight.TTF")', {
+          weight: "300",
+        }),
+        new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayRoman.TTF")', {
+          weight: "400",
+        }),
+        new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayDemi.TTF")', {
+          weight: "600",
+        }),
+        new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayBlack.TTF")', {
+          weight: "900",
+        }),
+      ];
+      await Promise.all(
+        fonts.map(async (font) => {
+          const loaded = await font.load();
+          document.fonts.add(loaded);
+        }),
+      );
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Không thể tạo canvas");
+      ctx.scale(2, 2);
+
+      const roundRect = (
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        r: number,
+      ) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
+
+      // Nền felt tối giống card trong app
+      roundRect(0, 0, width, height, 24);
+      ctx.clip();
+      const bgGrad = ctx.createRadialGradient(
+        width / 2,
+        0,
+        40,
+        width / 2,
+        height * 0.4,
+        height,
+      );
+      bgGrad.addColorStop(0, "#14532d");
+      bgGrad.addColorStop(0.5, "#0c3b21");
+      bgGrad.addColorStop(1, "#052e1b");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Tiêu đề
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '900 22px "SFU Freeway"';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("ĐIỂM TÍCH LŨY", width / 2, padding + 12);
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.font = '400 12px "SFU Freeway"';
+      ctx.fillText(
+        `PHÒNG ${sessionCode ?? ""} · ${roundCount} VÁN`,
+        width / 2,
+        padding + 38,
+      );
+
+      // ── Vùng biểu đồ ──
+      const chartTop = padding + 62;
+      const plotL = padding + 30;
+      const plotR = width - padding - 4;
+      const plotB = chartTop + chartH;
+      const plotW = plotR - plotL;
+
+      const series = players.map((p, i) =>
+        roundScores.map((rs) => {
+          const v = rs[`p${i + 1}`];
+          return typeof v === "number" ? v : 0;
+        }),
+      );
+      const allValues = series.flat();
+      let minV = Math.min(0, ...allValues);
+      let maxV = Math.max(0, ...allValues);
+      if (minV === maxV) {
+        minV -= 1;
+        maxV += 1;
+      }
+      const rangePad = (maxV - minV) * 0.08;
+      minV -= rangePad;
+      maxV += rangePad;
+
+      const yOf = (v: number) =>
+        plotB - ((v - minV) / (maxV - minV)) * chartH;
+      const xOf = (idx: number) =>
+        series[0] && series[0].length > 1
+          ? plotL + (idx / (series[0].length - 1)) * plotW
+          : plotL + plotW / 2;
+
+      // Lưới ngang + nhãn trục Y (4 mốc)
+      ctx.font = '400 10px "SFU Freeway"';
+      for (let t = 0; t <= 4; t++) {
+        const v = minV + ((maxV - minV) * t) / 4;
+        const y = yOf(v);
+        ctx.strokeStyle =
+          v < 0 && minV < 0 && maxV > 0
+            ? "rgba(255,255,255,0.08)"
+            : "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(plotL, y);
+        ctx.lineTo(plotR, y);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.textAlign = "right";
+        ctx.fillText(String(Math.round(v)), plotL - 6, y);
+      }
+      // Đường 0 nổi bật hơn
+      if (minV < 0 && maxV > 0) {
+        const zeroY = yOf(0);
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(plotL, zeroY);
+        ctx.lineTo(plotR, zeroY);
+        ctx.stroke();
+      }
+
+      // Nhãn trục X: tối đa 6 mốc số ván
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      const n = roundScores.length;
+      const tickCount = Math.min(6, n);
+      for (let t = 0; t < tickCount; t++) {
+        const idx =
+          tickCount === 1 ? 0 : Math.round((t * (n - 1)) / (tickCount - 1));
+        const label = String(roundScores[idx]?.van ?? "").replace("Ván ", "");
+        if (label) ctx.fillText(label, xOf(idx), plotB + 14);
+      }
+
+      // Đường cong mượt (Catmull-Rom → Bézier) từng người chơi
+      series.forEach((values, i) => {
+        if (values.length === 0) return;
+        const color = CHART_COLORS[i % CHART_COLORS.length];
+        const pts = values.map((v, idx) => ({ x: xOf(idx), y: yOf(v) }));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 0; k < pts.length - 1; k++) {
+          const p0 = pts[k - 1] ?? pts[k];
+          const p1 = pts[k];
+          const p2 = pts[k + 1];
+          const p3 = pts[k + 2] ?? p2;
+          const c1x = p1.x + (p2.x - p0.x) / 6;
+          const c1y = p1.y + (p2.y - p0.y) / 6;
+          const c2x = p2.x - (p3.x - p1.x) / 6;
+          const c2y = p2.y - (p3.y - p1.y) / 6;
+          ctx.bezierCurveTo(c1x, c1y, c2x, c2y, p2.x, p2.y);
+        }
+        ctx.stroke();
+
+        // Chấm điểm cuối đường: trắng viền màu (giống biểu đồ trên web)
+        const last = pts[pts.length - 1];
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // Chú thích người chơi (2 người / hàng)
+      let legendY = plotB + 36;
+      ctx.font = '600 11px "SFU Freeway"';
+      ctx.textBaseline = "middle";
+      players.forEach((p, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = padding + col * ((width - padding * 2) / 2);
+        const y = legendY + row * legendRowH;
+        ctx.beginPath();
+        ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = CHART_COLORS[i % CHART_COLORS.length];
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.textAlign = "left";
+        ctx.fillText(p.name.toUpperCase(), x + 14, y);
+      });
+
+      // ── Bảng kỷ lục ──
+      if (hasRecords && bestRound && worstRound && cumPeak && cumTrough) {
+        const tableY = legendY + legendRows * legendRowH + 6;
+        const tableX = padding;
+        const tableW = width - padding * 2;
+        roundRect(tableX, tableY, tableW, recordsH, 12);
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.1)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const fmt = (s: number) => (s > 0 ? `+${s}` : `${s}`);
+        const col1X = tableX + 10;
+        const col2X = tableX + tableW * 0.34;
+        const col3X = tableX + tableW * 0.67;
+        const rows: {
+          label: string;
+          labelColor: string;
+          c2: string;
+          c2Color: string;
+          c3: string;
+          c3Color: string;
+        }[] = [
+          {
+            label: "CAO NHẤT",
+            labelColor: "#6ee7b7",
+            c2: `${fmt(bestRound.score)} - ${bestRound.name} · #${bestRound.roundNo}`,
+            c2Color: "#6ee7b7",
+            c3: `${fmt(cumPeak.score)} - ${cumPeak.name} · #${cumPeak.roundNo}`,
+            c3Color: "#fcd34d",
+          },
+          {
+            label: "THẤP NHẤT",
+            labelColor: "#fca5a5",
+            c2: `${fmt(worstRound.score)} - ${worstRound.name} · #${worstRound.roundNo}`,
+            c2Color: "#fca5a5",
+            c3: `${fmt(cumTrough.score)} - ${cumTrough.name} · #${cumTrough.roundNo}`,
+            c3Color: "#fca5a5",
+          },
+        ];
+
+        ctx.font = '600 10px "SFU Freeway"';
+        ctx.fillStyle = "rgba(255,255,255,0.6)";
+        ctx.textAlign = "left";
+        ctx.fillText("KỶ LỤC", col1X, tableY + 12);
+        ctx.textAlign = "center";
+        ctx.fillText("ĐIỂM VÁN", col2X + 30, tableY + 12);
+        ctx.fillText("TÍCH LŨY", col3X + 30, tableY + 12);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.1)";
+        ctx.beginPath();
+        ctx.moveTo(tableX + 8, tableY + 23);
+        ctx.lineTo(tableX + tableW - 8, tableY + 23);
+        ctx.stroke();
+
+        rows.forEach((r, ri) => {
+          const y = tableY + 35 + ri * 22;
+          ctx.font = '700 11px "SFU Freeway"';
+          ctx.textAlign = "left";
+          ctx.fillStyle = r.labelColor;
+          ctx.fillText(r.label, col1X, y);
+          ctx.textAlign = "center";
+          ctx.fillStyle = r.c2Color;
+          ctx.fillText(r.c2, col2X + 30, y);
+          ctx.fillStyle = r.c3Color;
+          ctx.fillText(r.c3, col3X + 30, y);
+        });
+      }
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
+      if (!blob) throw new Error("Không thể tạo ảnh từ canvas");
+      return blob;
+    } catch (e) {
+      console.error(e);
+      addToast({
+        title: "Tạo ảnh thất bại",
+        variant: "destructive",
+        duration: 3000,
+      });
+      return null;
+    }
+  };
+
+  const saveBlob = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = `diem-tich-luy-${sessionCode ?? "phong"}.png`;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleShareChart = async () => {
+    const blob = await buildCumulativeBlob();
+    if (!blob) return;
+    try {
+      const file = new File(
+        [blob],
+        `diem-tich-luy-${sessionCode ?? "phong"}.png`,
+        { type: "image/png" },
+      );
+      if (
+        navigator.share &&
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({ files: [file] });
+      } else {
+        saveBlob(blob);
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      console.error(e);
+      addToast({
+        title: "Chia sẻ ảnh thất bại",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
+  };
+
+  const handleDownloadChart = async () => {
+    setIsExporting(true);
+    try {
+      const blob = await buildCumulativeBlob();
+      if (!blob) return;
+      saveBlob(blob);
+      addToast({ title: "Đã tải ảnh xuống", duration: 3000 });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <main className="p-4 flex flex-col gap-4 pb-6">
       {/* Header */}
@@ -513,8 +882,36 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       {/* ── 1. Điểm tích lũy ── */}
       <Card className={CHART_CARD_CLS}>
         <CardHeader>
-          <CardTitle className="text-white">Điểm tích lũy</CardTitle>
-          <CardDescription className="text-white/60">Điểm cộng dồn qua từng ván đấu</CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-white">Điểm tích lũy</CardTitle>
+              <CardDescription className="text-white/60">Điểm cộng dồn qua từng ván đấu</CardDescription>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleDownloadChart}
+                disabled={isExporting}
+                title="Tải ảnh biểu đồ xuống"
+                className="text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <Download
+                  className={`size-4 ${isExporting ? "animate-pulse" : ""}`}
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleShareChart}
+                disabled={isExporting}
+                title="Chia sẻ biểu đồ Điểm tích lũy"
+                className="text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <Share2 className="size-4" />
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <ChartContainer config={lineChartConfig} className="relative z-0">
