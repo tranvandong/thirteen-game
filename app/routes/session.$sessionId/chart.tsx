@@ -520,12 +520,14 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       const legendCols = Math.max(1, Math.min(4, players.length));
       const legendRows = Math.ceil(players.length / legendCols);
       const recordsH = hasRecords ? 70 : 0;
+      // Chiều cao suy ra từ chính tọa độ vẽ bên dưới (tránh lệch công thức):
+      // chartTop → plotB (đáy biểu đồ) → legendY → tableY → đáy bảng + padding.
+      const chartTop = padding + 62;
+      const plotB = chartTop + chartH;
+      const legendY = plotB + 36;
+      const tableY = legendY + legendRows * legendRowH + 6;
       const height =
-        padding +
-        58 + // tiêu đề + phụ đề
-        chartH +
-        legendRows * legendRowH +
-        (hasRecords ? recordsH + 12 : 0) +
+        (hasRecords ? tableY + recordsH : legendY + legendRows * legendRowH) +
         padding;
 
       const fonts = [
@@ -608,10 +610,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       );
 
       // ── Vùng biểu đồ ──
-      const chartTop = padding + 62;
       const plotL = padding + 30;
       const plotR = width - padding - 4;
-      const plotB = chartTop + chartH;
       const plotW = plotR - plotL;
 
       const series = players.map((p, i) =>
@@ -715,7 +715,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       });
 
       // Chú thích người chơi (4 người / hàng)
-      let legendY = plotB + 36;
       ctx.textBaseline = "middle";
       const legendColW = (width - padding * 2) / legendCols;
       players.forEach((p, i) => {
@@ -742,7 +741,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
 
       // ── Bảng kỷ lục ──
       if (hasRecords && bestRound && worstRound && cumPeak && cumTrough) {
-        const tableY = legendY + legendRows * legendRowH + 6;
         const tableX = padding;
         const tableW = width - padding * 2;
         roundRect(tableX, tableY, tableW, recordsH, 12);
