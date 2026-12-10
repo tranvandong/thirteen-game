@@ -77,19 +77,6 @@ function CumRecordLabel(props: any) {
       >
         {value}
       </text>
-      <text
-        x={x}
-        y={up ? y - 18 : y + 18}
-        textAnchor="middle"
-        dominantBaseline={up ? "hanging" : "auto"}
-        fill={fill ?? "#fcd34d"}
-        fontSize={9}
-        fontWeight={600}
-        opacity={0.85}
-        dy={up ? 14 : -14}
-      >
-        TL
-      </text>
     </g>
   );
 }
@@ -607,13 +594,12 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       const chartH = 180;
       const legendRowH = 22;
       const legendCols = Math.max(1, Math.min(4, players.length));
-      const legendRows = Math.ceil(players.length / legendCols);
       // Chiều cao suy ra từ chính tọa độ vẽ bên dưới (tránh lệch công thức):
       // chartTop → plotB (đáy biểu đồ) → legendY → đáy chú thích + padding.
+      // legendRows được tính sau khi đo chữ (xem khối chú thích bên dưới).
       const chartTop = padding + 62;
       const plotB = chartTop + chartH;
       const legendY = plotB + 36;
-      const height = legendY + legendRows * legendRowH + padding;
 
       const fonts = [
         new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayLight.TTF")', {
@@ -637,10 +623,49 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       );
 
       const canvas = document.createElement("canvas");
-      canvas.width = width * 2;
-      canvas.height = height * 2;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Không thể tạo canvas");
+      ctx.font = '600 10px "SFU Freeway"';
+      // Đo chiều rộng từng mục chú thích để gom hàng + tính chiều cao thật %
+      const legendGap = 12;
+      const dotR = 4;
+      const dotTextGap = 9; // khoảng từ tâm chấm tới đầu chữ
+      const availW = width - padding * 2;
+      const items = players.map((p, i) => {
+        let label = p.name.toUpperCase();
+        const maxTextW = availW - dotTextGap - dotR;
+        while (label.length > 1 && ctx.measureText(label).width > maxTextW) {
+          label = label.slice(0, -1);
+        }
+        if (label.length < p.name.length) label = `${label.trimEnd()}…`;
+        return {
+          i,
+          label,
+          w: dotTextGap + dotR + ctx.measureText(label).width,
+        };
+      });
+      const legendRowItems: (typeof items)[] = [];
+      let cur: typeof items = [];
+      let curW = 0;
+      for (const it of items) {
+        const extra = cur.length > 0 ? legendGap + it.w : it.w;
+        if (
+          cur.length >= legendCols ||
+          (cur.length > 0 && curW + extra > availW)
+        ) {
+          legendRowItems.push(cur);
+          cur = [it];
+          curW = it.w;
+        } else {
+          cur.push(it);
+          curW += extra;
+        }
+      }
+      if (cur.length > 0) legendRowItems.push(cur);
+      const height =
+        legendY + Math.max(1, legendRowItems.length) * legendRowH + padding;
+      canvas.width = width * 2;
+      canvas.height = height * 2;
       ctx.scale(2, 2);
 
       const roundRect = (
@@ -800,29 +825,26 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         ctx.stroke();
       });
 
-      // Chú thích người chơi (4 người / hàng)
+      // Chú thích người chơi: căn giữa, gap nhỏ đều nhau (không trải đều hết hàng).
+      // items/legendRowItems đã được đo + gom hàng trước khi tạo canvas (ở trên).
       ctx.textBaseline = "middle";
-      const legendColW = (width - padding * 2) / legendCols;
-      players.forEach((p, i) => {
-        const col = i % legendCols;
-        const row = Math.floor(i / legendCols);
-        const x = padding + col * legendColW;
-        const y = legendY + row * legendRowH;
-        ctx.beginPath();
-        ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = CHART_COLORS[i % CHART_COLORS.length];
-        ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.textAlign = "left";
-        ctx.font = '600 10px "SFU Freeway"';
-        // Thu gọn tên bằng "…" nếu tràn cột (trừ chấm + khoảng cách)
-        let label = p.name.toUpperCase();
-        const maxTextW = legendColW - 18;
-        while (label.length > 1 && ctx.measureText(label).width > maxTextW) {
-          label = label.slice(0, -1);
+      ctx.font = '600 10px "SFU Freeway"';
+      legendRowItems.forEach((rowItems, r) => {
+        const totalW =
+          rowItems.reduce((s, it) => s + it.w, 0) +
+          legendGap * (rowItems.length - 1);
+        let x = (width - totalW) / 2;
+        const y = legendY + r * legendRowH;
+        for (const it of rowItems) {
+          ctx.beginPath();
+          ctx.arc(x + dotR, y, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = CHART_COLORS[it.i % CHART_COLORS.length];
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          ctx.textAlign = "left";
+          ctx.fillText(it.label, x + dotTextGap + dotR, y);
+          x += it.w + legendGap;
         }
-        if (label.length < p.name.length) label = `${label.trimEnd()}…`;
-        ctx.fillText(label, x + 14, y);
       });
 
       // ── Kỷ lục điểm ván ngay trên biểu đồ (chỉ số điểm) ──
@@ -850,7 +872,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         if (a.kind === "cum") {
           ctx.font = '600 8px "SFU Freeway"';
           ctx.globalAlpha = 0.85;
-          ctx.fillText("TL", x, y + (up ? -21 : 21));
           ctx.globalAlpha = 1;
         }
         ctx.textBaseline = "middle";
@@ -940,7 +961,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-white">Điểm tích lũy</CardTitle>
-              <CardDescription className="text-white/60">Điểm cộng dồn qua từng ván đấu</CardDescription>
             </div>
             <div className="flex items-center gap-1">
               <Button
@@ -1040,9 +1060,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
             </LineChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-white/60">
-          Kỷ lục điểm ván và điểm tích lũy (TL) được đánh dấu ngay trên biểu đồ
-        </CardFooter>
       </Card>
 
       {/* ── 2. Tỷ lệ xếp hạng (win-rate 100% stacked) ── */}
