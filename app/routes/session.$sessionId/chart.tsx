@@ -59,6 +59,41 @@ import { GLASS_PANEL } from "~/lib/utils";
 // Card kính mờ đồng bộ style game (nền felt của layout)
 const CHART_CARD_CLS = `${GLASS_PANEL} rounded-2xl`;
 
+// Nhãn kỷ lục tích lũy: điểm lớn + phụ chú nhỏ ("TL") ngay dưới điểm
+function CumRecordLabel(props: any) {
+  const { x, y, value, fill, tone } = props ?? {};
+  if (x == null || y == null) return null;
+  const up = tone === "up";
+  return (
+    <g pointerEvents="none">
+      <text
+        x={x}
+        y={up ? y - 18 : y + 18}
+        textAnchor="middle"
+        dominantBaseline={up ? "auto" : "hanging"}
+        fill={fill ?? "#fcd34d"}
+        fontSize={13}
+        fontWeight={900}
+      >
+        {value}
+      </text>
+      <text
+        x={x}
+        y={up ? y - 18 : y + 18}
+        textAnchor="middle"
+        dominantBaseline={up ? "hanging" : "auto"}
+        fill={fill ?? "#fcd34d"}
+        fontSize={9}
+        fontWeight={600}
+        opacity={0.85}
+        dy={up ? 14 : -14}
+      >
+        TL
+      </text>
+    </g>
+  );
+}
+
 // ── Tiện ích hiển thị cho bảng Heo (chặt heo) ────────────────
 const AVATAR_CLS = [
   "bg-chart-1/15 text-chart-1",
@@ -250,6 +285,26 @@ export async function loader({ params }: Route.LoaderArgs) {
     if (!worstRound || row.score < worstRound.score) worstRound = item;
   }
 
+  // ── Cực điểm lũy kế: điểm tích lũy cao nhất / thấp nhất từng đạt ──
+  //    (duyệt roundScores — điểm cộng dồn sau mỗi ván của từng người chơi;
+  //     trùng với điểm tại vị trí nhãn trên biểu đồ nên không cần chấm riêng)
+  type CumRecord = { name: string; score: number; roundNo: number };
+  const cumRecords: CumRecord[] = roundScores.flatMap((rs) => {
+    const roundNo = Number(String(rs.van ?? "").replace("Ván ", "")) || 0;
+    return sessionPlayers.flatMap((p, i) => {
+      const v = rs[`p${i + 1}`];
+      return typeof v === "number" ? [{ name: p.name, score: v, roundNo }] : [];
+    });
+  });
+  const cumPeak: CumRecord | null =
+    cumRecords.length > 0
+      ? cumRecords.reduce((best, cur) => (cur.score > best.score ? cur : best))
+      : null;
+  const cumTrough: CumRecord | null =
+    cumRecords.length > 0
+      ? cumRecords.reduce((worst, cur) => (cur.score < worst.score ? cur : worst))
+      : null;
+
   // ── Chart 2: Số lần về nhất / nhì / ba / tư ──
   const rankData = sessionPlayers.map((p) => {
     const counts = rankCountMap.get(p.id) ?? { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -329,6 +384,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     roundScores,
     bestRound,
     worstRound,
+    cumPeak,
+    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -348,6 +405,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     roundScores,
     bestRound,
     worstRound,
+    cumPeak,
+    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -497,27 +556,45 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     const v = row?.[`p${i + 1}`];
     return typeof v === "number" ? { xLabel: `Ván ${rec.roundNo}`, yValue: v } : null;
   };
-  const recordAnnotations = [
+  type RecordAnnotation = {
+    xLabel: string;
+    yValue: number;
+    label: string;
+    fill: string;
+    tone: "up" | "down";
+    kind: "round" | "cum";
+  };
+  const recordAnnotations: RecordAnnotation[] = [
     bestRound && {
       ...cumAtRecord(bestRound),
       label: fmtScore(bestRound.score),
       fill: "#6ee7b7",
       tone: "up" as const,
+      kind: "round" as const,
     },
     worstRound && {
       ...cumAtRecord(worstRound),
       label: fmtScore(worstRound.score),
       fill: "#fca5a5",
       tone: "down" as const,
+      kind: "round" as const,
+    },
+    cumPeak && {
+      ...cumAtRecord(cumPeak),
+      label: fmtScore(cumPeak.score),
+      fill: "#fcd34d",
+      tone: "up" as const,
+      kind: "cum" as const,
+    },
+    cumTrough && {
+      ...cumAtRecord(cumTrough),
+      label: fmtScore(cumTrough.score),
+      fill: "#fca5a5",
+      tone: "down" as const,
+      kind: "cum" as const,
     },
   ].filter(
-    (a): a is {
-      xLabel: string;
-      yValue: number;
-      label: string;
-      fill: string;
-      tone: "up" | "down";
-    } => Boolean(a && a.xLabel),
+    (a): a is RecordAnnotation => Boolean(a && a.xLabel),
   );
 
   // ── Vẽ biểu đồ Điểm tích lũy ra canvas (ảnh chia sẻ) ──
@@ -763,11 +840,18 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         ctx.lineWidth = 2;
         ctx.stroke();
 
+        const up = a.tone === "up";
         ctx.font = '900 12px "SFU Freeway"';
         ctx.fillStyle = a.fill;
         ctx.textAlign = "center";
-        ctx.textBaseline = a.tone === "up" ? "bottom" : "top";
-        ctx.fillText(a.label, x, y + (a.tone === "up" ? -9 : 9));
+        ctx.textBaseline = up ? "bottom" : "top";
+        ctx.fillText(a.label, x, y + (up ? -9 : 9));
+        if (a.kind === "cum") {
+          ctx.font = '600 8px "SFU Freeway"';
+          ctx.globalAlpha = 0.85;
+          ctx.fillText("TL", x, y + (up ? -21 : 21));
+          ctx.globalAlpha = 1;
+        }
         ctx.textBaseline = "middle";
       });
 
@@ -933,20 +1017,30 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   fill={a.fill}
                   stroke="#ffffff"
                   strokeWidth={2}
-                  label={{
-                    value: a.label,
-                    position: a.tone === "up" ? "top" : "bottom",
-                    fill: a.fill,
-                    fontSize: 13,
-                    fontWeight: 900,
-                  }}
+                  label={
+                    a.kind === "cum"
+                      ? {
+                          value: a.label,
+                          fill: a.fill,
+                          content: (p: any) => (
+                            <CumRecordLabel {...p} tone={a.tone} />
+                          ),
+                        }
+                      : {
+                          value: a.label,
+                          position: a.tone === "up" ? "top" : "bottom",
+                          fill: a.fill,
+                          fontSize: 13,
+                          fontWeight: 900,
+                        }
+                  }
                 />
               ))}
             </LineChart>
           </ChartContainer>
         </CardContent>
         <CardFooter className="text-sm text-white/60">
-          Kỷ lục điểm ván được đánh dấu ngay trên biểu đồ
+          Kỷ lục điểm ván và điểm tích lũy (TL) được đánh dấu ngay trên biểu đồ
         </CardFooter>
       </Card>
 
