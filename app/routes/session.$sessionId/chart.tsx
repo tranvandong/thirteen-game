@@ -712,7 +712,8 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         minV -= 1;
         maxV += 1;
       }
-      const rangePad = (maxV - minV) * 0.08;
+      // Nới biên dọc để nhãn kỷ lục tích lũy (điểm TL nằm ở cực trị) không bị cắt ở mép
+      const rangePad = (maxV - minV) * 0.15;
       minV -= rangePad;
       maxV += rangePad;
 
@@ -969,7 +970,7 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           <ChartContainer config={lineChartConfig} className="relative z-0">
-            <LineChart data={roundScores} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+            <LineChart data={roundScores} margin={{ top: 24, right: 8, left: 4, bottom: 8 }}>
               <CartesianGrid
                 vertical={false}
                 stroke="rgba(255,255,255,0.08)"
