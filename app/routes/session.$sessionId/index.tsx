@@ -4,23 +4,19 @@ import { sessions } from "~/db/schema/sessions";
 import { players } from "~/db/schema/players";
 import { sessionTotals } from "~/db/schema/session-totals";
 import { rounds } from "~/db/schema/rounds";
-import { roundResults } from "~/db/schema/round-results";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
   Trophy,
   Shield,
   Share2,
   Download,
-  Crown,
+  TrendingDown,
   Clock,
   Hash,
   ArrowLeftRight,
-  Flame,
-  Spade,
   Coins,
   Info,
-  History,
 } from "lucide-react";
 import { cn, GLASS_PANEL } from "~/lib/utils";
 import { getRoundMeta } from "~/lib/round.server";
@@ -83,36 +79,12 @@ export async function loader({ params }: Route.LoaderArgs) {
     lastAt: lastRound?.createdAt ?? null,
   };
 
-  // Kết quả ván gần nhất (để hiển thị khối "Ván gần nhất" dưới bảng xếp hạng)
-  const lastRoundNo = roundMeta.currentRoundNo - 1;
-  const lastRoundRows =
-    lastRoundNo > 0
-      ? await db
-          .select({
-            playerName: players.name,
-            rank: roundResults.rank,
-            score: roundResults.score,
-          })
-          .from(roundResults)
-          .innerJoin(rounds, eq(roundResults.roundId, rounds.id))
-          .innerJoin(players, eq(roundResults.playerId, players.id))
-          .where(
-            and(
-              eq(rounds.sessionId, session.id),
-              eq(rounds.roundNo, lastRoundNo),
-            ),
-          )
-          .orderBy(roundResults.rank)
-      : [];
-
   return data(
     {
       session,
       playerTotals,
       roundMeta,
       roundTimeRange,
-      lastRoundNo,
-      lastRoundRows,
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -349,8 +321,7 @@ export default function SessionScoreboard({
   const revalidator = useRevalidator();
 
   // Không cần fetcher nữa — loaderData tự cập nhật sau khi revalidate
-  const { playerTotals, roundMeta, roundTimeRange, lastRoundNo, lastRoundRows } =
-    loaderData;
+  const { playerTotals, roundMeta, roundTimeRange } = loaderData;
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -379,7 +350,11 @@ export default function SessionScoreboard({
   const leader = sorted[0] ?? null;
   const lowest = sorted[sorted.length - 1] ?? null;
 
-  const accumulated = roundMeta.accumulated;
+  // Tổng điểm thua: tổng các điểm tổng âm (< 0) của mọi người chơi
+  const totalLoss = sorted.reduce(
+    (sum, p) => sum + Math.min(0, p.totalScore ?? 0),
+    0,
+  );
 
   const currentRoundNo = roundMeta.currentRoundNo;
 
@@ -747,14 +722,10 @@ export default function SessionScoreboard({
                 value={timeLabel}
               />
               <StatTile
-                icon={<Crown className="size-3.5" />}
-                label={
-                  sorted[1] && sorted[1].totalScore === leader?.totalScore
-                    ? "Đồng dẫn đầu"
-                    : "Dẫn đầu"
-                }
-                value={leader ? formatScore(leader.totalScore ?? 0) : "—"}
-                sub={leader?.playerName.toUpperCase()}
+                icon={<TrendingDown className="size-3.5" />}
+                label="Tổng điểm thua"
+                value={formatScore(totalLoss)}
+                sub="Tổng điểm của nhóm âm"
               />
               <StatTile
                 icon={<ArrowLeftRight className="size-3.5" />}
@@ -773,7 +744,7 @@ export default function SessionScoreboard({
             </CardContent>
           </Card>
 
-          {/* ── Cách tính điểm & tích lũy ván tới ── */}
+          {/* ── Cách tính điểm ── */}
           <Card className={`rounded-2xl ${GLASS_PANEL}`}>
             <CardHeader>
               <div className="flex items-center gap-2.5">
@@ -841,64 +812,8 @@ export default function SessionScoreboard({
                   tone="neu"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm sm:col-span-2">
-                <span className="font-bold text-white/80">
-                  Ván tới (#${currentRoundNo}) tích lũy:
-                </span>
-                <span className="inline-flex items-center gap-1 text-amber-300">
-                  <Flame className="size-4" />
-                  Khạp {accumulated.khap}/{gameConfig.maxKhapAccumulate}
-                </span>
-                <span className="inline-flex items-center gap-1 text-cyan-300">
-                  <Spade className="size-4" />
-                  Sảnh {accumulated.sanh}/{gameConfig.maxSanhAccumulate}
-                </span>
-              </div>
             </CardContent>
           </Card>
-
-          {/* ── Ván gần nhất ── */}
-          {lastRoundNo > 0 && lastRoundRows.length > 0 && (
-            <Card className={`rounded-2xl ${GLASS_PANEL}`}>
-              <CardHeader>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
-                    <History className="size-4.5" />
-                  </div>
-                  <CardTitle className="text-base text-white">
-                    Ván gần nhất #{lastRoundNo}
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 pt-0">
-                {lastRoundRows.map((r) => (
-                  <div
-                    key={r.playerName}
-                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                  >
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs font-black text-white/80 ring-1 ring-white/15">
-                      {r.rank}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-bold text-white">
-                      {r.playerName.toUpperCase()}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-sm font-black tabular-nums",
-                        r.score > 0
-                          ? "text-emerald-300"
-                          : r.score < 0
-                            ? "text-red-300"
-                            : "text-white/70",
-                      )}
-                    >
-                      {formatScore(r.score)}
-                    </span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
         </>
       )}
     </main>
