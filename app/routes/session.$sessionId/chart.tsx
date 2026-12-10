@@ -26,6 +26,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceDot,
   XAxis,
   YAxis,
   Bar,
@@ -249,25 +250,6 @@ export async function loader({ params }: Route.LoaderArgs) {
     if (!worstRound || row.score < worstRound.score) worstRound = item;
   }
 
-  // ── Cực điểm lũy kế: điểm tích lũy cao nhất / thấp nhất từng đạt ──
-  //    (duyệt roundScores — điểm cộng dồn sau mỗi ván của từng người chơi)
-  type CumRecord = { name: string; score: number; roundNo: number };
-  const cumRecords: CumRecord[] = roundScores.flatMap((rs) => {
-    const roundNo = Number(String(rs.van ?? "").replace("Ván ", "")) || 0;
-    return sessionPlayers.flatMap((p, i) => {
-      const v = rs[`p${i + 1}`];
-      return typeof v === "number" ? [{ name: p.name, score: v, roundNo }] : [];
-    });
-  });
-  const cumPeak: CumRecord | null =
-    cumRecords.length > 0
-      ? cumRecords.reduce((best, cur) => (cur.score > best.score ? cur : best))
-      : null;
-  const cumTrough: CumRecord | null =
-    cumRecords.length > 0
-      ? cumRecords.reduce((worst, cur) => (cur.score < worst.score ? cur : worst))
-      : null;
-
   // ── Chart 2: Số lần về nhất / nhì / ba / tư ──
   const rankData = sessionPlayers.map((p) => {
     const counts = rankCountMap.get(p.id) ?? { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -347,8 +329,6 @@ export async function loader({ params }: Route.LoaderArgs) {
     roundScores,
     bestRound,
     worstRound,
-    cumPeak,
-    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -368,8 +348,6 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
     roundScores,
     bestRound,
     worstRound,
-    cumPeak,
-    cumTrough,
     rankData,
     sanhData,
     khapData,
@@ -507,6 +485,41 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
   const maxBlackWon = Math.max(1, ...pigData.map((d) => d.denThang));
   const maxBlackLost = Math.max(1, ...pigData.map((d) => Math.abs(d.denThua)));
 
+  // ── Kỷ lục hiển thị ngay trên biểu đồ: chỉ số điểm của ván lập kỷ lục ──
+  // tương ứng, đặt tại điểm tích lũy của người chơi đó ở ván đó.
+  const fmtScore = (s: number) => (s > 0 ? `+${s}` : `${s}`);
+  const cumAtRecord = (rec: { name: string; roundNo: number }) => {
+    const i = players.findIndex((p) => p.name === rec.name);
+    if (i < 0) return null;
+    const row = roundScores.find(
+      (rs) => rs.van === `Ván ${rec.roundNo}`,
+    );
+    const v = row?.[`p${i + 1}`];
+    return typeof v === "number" ? { xLabel: `Ván ${rec.roundNo}`, yValue: v } : null;
+  };
+  const recordAnnotations = [
+    bestRound && {
+      ...cumAtRecord(bestRound),
+      label: fmtScore(bestRound.score),
+      fill: "#6ee7b7",
+      tone: "up" as const,
+    },
+    worstRound && {
+      ...cumAtRecord(worstRound),
+      label: fmtScore(worstRound.score),
+      fill: "#fca5a5",
+      tone: "down" as const,
+    },
+  ].filter(
+    (a): a is {
+      xLabel: string;
+      yValue: number;
+      label: string;
+      fill: string;
+      tone: "up" | "down";
+    } => Boolean(a && a.xLabel),
+  );
+
   // ── Vẽ biểu đồ Điểm tích lũy ra canvas (ảnh chia sẻ) ──
   // Pattern giống buildScoreboardBlob ở trang xếp hạng: canvas scale 2x,
   // font SFU Freeway, dùng chung cho nút Chia sẻ và Tải xuống.
@@ -516,19 +529,14 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
       const padding = 28;
       const chartH = 180;
       const legendRowH = 22;
-      const hasRecords = Boolean(bestRound && worstRound && cumPeak && cumTrough);
       const legendCols = Math.max(1, Math.min(4, players.length));
       const legendRows = Math.ceil(players.length / legendCols);
-      const recordsH = hasRecords ? 70 : 0;
       // Chiều cao suy ra từ chính tọa độ vẽ bên dưới (tránh lệch công thức):
-      // chartTop → plotB (đáy biểu đồ) → legendY → tableY → đáy bảng + padding.
+      // chartTop → plotB (đáy biểu đồ) → legendY → đáy chú thích + padding.
       const chartTop = padding + 62;
       const plotB = chartTop + chartH;
       const legendY = plotB + 36;
-      const tableY = legendY + legendRows * legendRowH + 6;
-      const height =
-        (hasRecords ? tableY + recordsH : legendY + legendRows * legendRowH) +
-        padding;
+      const height = legendY + legendRows * legendRowH + padding;
 
       const fonts = [
         new FontFace("SFU Freeway", 'url("/fonts/SFUFreewayLight.TTF")', {
@@ -739,74 +747,29 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
         ctx.fillText(label, x + 14, y);
       });
 
-      // ── Bảng kỷ lục ──
-      if (hasRecords && bestRound && worstRound && cumPeak && cumTrough) {
-        const tableX = padding;
-        const tableW = width - padding * 2;
-        roundRect(tableX, tableY, tableW, recordsH, 12);
-        ctx.fillStyle = "rgba(255,255,255,0.06)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.1)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        const fmt = (s: number) => (s > 0 ? `+${s}` : `${s}`);
-        const col1X = tableX + 10;
-        const col2X = tableX + tableW * 0.34;
-        const col3X = tableX + tableW * 0.67;
-        const rows: {
-          label: string;
-          labelColor: string;
-          c2: string;
-          c2Color: string;
-          c3: string;
-          c3Color: string;
-        }[] = [
-          {
-            label: "CAO NHẤT",
-            labelColor: "#6ee7b7",
-            c2: `${fmt(bestRound.score)} - ${bestRound.name} · #${bestRound.roundNo}`,
-            c2Color: "#6ee7b7",
-            c3: `${fmt(cumPeak.score)} - ${cumPeak.name} · #${cumPeak.roundNo}`,
-            c3Color: "#fcd34d",
-          },
-          {
-            label: "THẤP NHẤT",
-            labelColor: "#fca5a5",
-            c2: `${fmt(worstRound.score)} - ${worstRound.name} · #${worstRound.roundNo}`,
-            c2Color: "#fca5a5",
-            c3: `${fmt(cumTrough.score)} - ${cumTrough.name} · #${cumTrough.roundNo}`,
-            c3Color: "#fca5a5",
-          },
-        ];
-
-        ctx.font = '600 10px "SFU Freeway"';
-        ctx.fillStyle = "rgba(255,255,255,0.6)";
-        ctx.textAlign = "left";
-        ctx.fillText("KỶ LỤC", col1X, tableY + 12);
-        ctx.textAlign = "center";
-        ctx.fillText("ĐIỂM VÁN", col2X + 30, tableY + 12);
-        ctx.fillText("TÍCH LŨY", col3X + 30, tableY + 12);
-
-        ctx.strokeStyle = "rgba(255,255,255,0.1)";
+      // ── Kỷ lục điểm ván ngay trên biểu đồ (chỉ số điểm) ──
+      recordAnnotations.forEach((a) => {
+        const ri = Math.max(
+          0,
+          roundScores.findIndex((rs) => rs.van === a.xLabel),
+        );
+        const x = xOf(ri);
+        const y = yOf(a.yValue);
         ctx.beginPath();
-        ctx.moveTo(tableX + 8, tableY + 23);
-        ctx.lineTo(tableX + tableW - 8, tableY + 23);
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = a.fill;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
         ctx.stroke();
 
-        rows.forEach((r, ri) => {
-          const y = tableY + 35 + ri * 22;
-          ctx.font = '700 11px "SFU Freeway"';
-          ctx.textAlign = "left";
-          ctx.fillStyle = r.labelColor;
-          ctx.fillText(r.label, col1X, y);
-          ctx.textAlign = "center";
-          ctx.fillStyle = r.c2Color;
-          ctx.fillText(r.c2, col2X + 30, y);
-          ctx.fillStyle = r.c3Color;
-          ctx.fillText(r.c3, col3X + 30, y);
-        });
-      }
+        ctx.font = '900 12px "SFU Freeway"';
+        ctx.fillStyle = a.fill;
+        ctx.textAlign = "center";
+        ctx.textBaseline = a.tone === "up" ? "bottom" : "top";
+        ctx.fillText(a.label, x, y + (a.tone === "up" ? -9 : 9));
+        ctx.textBaseline = "middle";
+      });
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/png"),
@@ -961,77 +924,29 @@ export default function ChartPage({ loaderData }: Route.ComponentProps) {
                   activeDot={{ r: 6, strokeWidth: 2 }}
                 />
               ))}
+              {recordAnnotations.map((a, i) => (
+                <ReferenceDot
+                  key={i}
+                  x={a.xLabel}
+                  y={a.yValue}
+                  r={5}
+                  fill={a.fill}
+                  stroke="#ffffff"
+                  strokeWidth={2}
+                  label={{
+                    value: a.label,
+                    position: a.tone === "up" ? "top" : "bottom",
+                    fill: a.fill,
+                    fontSize: 13,
+                    fontWeight: 900,
+                  }}
+                />
+              ))}
             </LineChart>
           </ChartContainer>
         </CardContent>
-        <CardFooter className="text-sm text-white">
-          {bestRound && worstRound && cumPeak && cumTrough ? (
-            <div className="w-full overflow-hidden rounded-xl border border-white/10">
-              <table className="w-full border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-white/10 bg-white/[0.06]">
-                    <th className="px-2 py-1.5 text-left font-bold text-white/60">
-                      Kỷ lục
-                    </th>
-                    <th className="px-2 py-1.5 text-center font-bold text-white/60">
-                      Điểm ván
-                    </th>
-                    <th className="px-2 py-1.5 text-center font-bold text-white/60">
-                      Tích lũy
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-white/10">
-                    <td className="px-2 py-1.5 font-bold text-emerald-300">
-                      Cao nhất
-                    </td>
-                    <td className="px-2 py-1.5 text-center">
-                      <span className="font-black tabular-nums text-emerald-300">
-                        {bestRound.score > 0
-                          ? `+${bestRound.score}`
-                          : bestRound.score}
-                      </span>
-                      <span className="text-white/70"> - {bestRound.name}</span>
-                      <span className="text-white/40"> · #{bestRound.roundNo}</span>
-                    </td>
-                    <td className="px-2 py-1.5 text-center">
-                      <span className="font-black tabular-nums text-amber-300">
-                        {cumPeak.score > 0 ? `+${cumPeak.score}` : cumPeak.score}
-                      </span>
-                      <span className="text-white/70"> - {cumPeak.name}</span>
-                      <span className="text-white/40"> · #{cumPeak.roundNo}</span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="px-2 py-1.5 font-bold text-red-300">
-                      Thấp nhất
-                    </td>
-                    <td className="px-2 py-1.5 text-center">
-                      <span className="font-black tabular-nums text-red-300">
-                        {worstRound.score > 0
-                          ? `+${worstRound.score}`
-                          : worstRound.score}
-                      </span>
-                      <span className="text-white/70"> - {worstRound.name}</span>
-                      <span className="text-white/40"> · #{worstRound.roundNo}</span>
-                    </td>
-                    <td className="px-2 py-1.5 text-center">
-                      <span className="font-black tabular-nums text-red-300">
-                        {cumTrough.score > 0
-                          ? `+${cumTrough.score}`
-                          : cumTrough.score}
-                      </span>
-                      <span className="text-white/70"> - {cumTrough.name}</span>
-                      <span className="text-white/40"> · #{cumTrough.roundNo}</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <span className="text-white/60">Chưa có ván nào hoàn thành</span>
-          )}
+        <CardFooter className="text-sm text-white/60">
+          Kỷ lục điểm ván được đánh dấu ngay trên biểu đồ
         </CardFooter>
       </Card>
 
