@@ -1,6 +1,6 @@
 import { useParams, useLoaderData } from "react-router";
 import type { Route } from "./+types/match";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "~/components/ui/button";
 import {
   RotateCcw,
@@ -13,7 +13,6 @@ import {
   Pause,
   Play,
   Plus,
-  TriangleAlert,
 } from "lucide-react";
 import { eq, desc, and } from "drizzle-orm";
 import { redirect } from "react-router";
@@ -197,6 +196,37 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
+// Số tích lũy Khạp/Sảnh: pop nhẹ mỗi khi giá trị TĂNG (ván mới không có
+// khạp/sảnh → tích lũy +1). Reset về 1 (ván có khạp/sảnh) không animation.
+function AccumValue({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
+  const prevRef = useRef<number | null>(null);
+  const [bumpKey, setBumpKey] = useState(0);
+
+  useEffect(() => {
+    if (prevRef.current !== null && value > prevRef.current) {
+      setBumpKey((k) => k + 1);
+    }
+    prevRef.current = value;
+  }, [value]);
+
+  return (
+    <span
+      key={bumpKey}
+      className={`${className ?? ""} ${
+        bumpKey > 0 ? "animate-[value-bump_0.6s_ease-out]" : ""
+      }`}
+    >
+      {value}
+    </span>
+  );
+}
+
 // ── Component (view mỏng) ──────────────────────────────────────
 export default function MatchPage() {
   const { sessionId: sessionCode } = useParams();
@@ -333,15 +363,10 @@ export default function MatchPage() {
                   max: m.gameConfig.maxSanhAccumulate,
                 },
               ].map((it) => {
-                const nearLimit = it.value >= it.max - 1;
                 return (
                   <div
                     key={it.key}
-                    className={`rounded-3xl border bg-white/[0.06] p-3 ring-1 ring-inset backdrop-blur transition-colors ${
-                      nearLimit
-                        ? "border-amber-300/35 ring-amber-300/20"
-                        : "border-white/15 ring-white/10"
-                    }`}
+                    className="rounded-3xl border border-white/15 bg-white/[0.06] p-3 ring-1 ring-inset ring-white/10 backdrop-blur"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -352,26 +377,18 @@ export default function MatchPage() {
                           {it.label}
                         </div>
                         <div className="mt-1 flex items-end gap-1 leading-none">
-                          <span
+                          <AccumValue
+                            value={it.value}
                             className={`text-3xl font-black tracking-tight tabular-nums ${it.textCls} drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]`}
-                          >
-                            {it.value}
-                          </span>
+                          />
                           <span className="mb-0.5 text-xs font-semibold text-white/50">
                             / {it.max}
                           </span>
                         </div>
                       </div>
-                      {nearLimit ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-amber-300 ring-1 ring-amber-300/30">
-                          <TriangleAlert className="size-3" />
-                          Sắp đạt
-                        </span>
-                      ) : (
-                        <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                          <span className={it.textCls}>{it.icon}</span>
-                        </span>
-                      )}
+                      <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                        <span className={it.textCls}>{it.icon}</span>
+                      </span>
                     </div>
                     <div
                       className="mt-2.5 flex gap-1"
@@ -494,6 +511,11 @@ export default function MatchPage() {
                 0% { transform: translateY(-10px); }
                 45% { transform: translateY(4px); }
                 100% { transform: translateY(0); }
+              }
+              @keyframes value-bump {
+                0% { transform: scale(1.45); opacity: 0.4; }
+                55% { transform: scale(0.96); opacity: 1; }
+                100% { transform: scale(1); }
               }
             `}</style>
             <CircularTable3

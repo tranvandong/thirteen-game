@@ -551,27 +551,17 @@ function RoundTable({
               {/* ✅ sticky bottom trực tiếp trên <td> */}
               <td className="sticky bottom-0 z-20 w-12 bg-[var(--felt-to)]/75 p-2 text-center text-[10px] uppercase tracking-wide text-white/70 backdrop-blur-sm">
                 <span className="inline-flex items-center justify-center gap-1">
-                  <Trophy className="size-3 text-amber-300" />
                   Tổng
                 </span>
               </td>
               {players.map((player, index) => {
-                const isLeader = hasLeader && index === leaderIndex;
                 return (
                   <td
                     key={player.id}
                     className="sticky bottom-0 z-20 bg-[var(--felt-to)]/75 p-2 text-center backdrop-blur-sm"
                   >
-                    {isLeader && (
-                      <Crown className="absolute -top-2.5 left-1/2 size-3.5 -translate-x-1/2 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
-                    )}
                     <ScorePill
                       score={playerTotals[index] ?? 0}
-                      className={
-                        isLeader
-                          ? "ring-2 ring-amber-300/70 shadow-[0_0_14px_rgba(251,191,36,0.35)]"
-                          : undefined
-                      }
                     />
                   </td>
                 );
