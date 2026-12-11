@@ -714,7 +714,6 @@ export default function SessionScoreboard({
                 icon={<Hash className="size-3.5" />}
                 label="Ván đã chơi"
                 value={`${Math.max(0, currentRoundNo - 1)}`}
-                sub={`Ván tiếp theo: #${currentRoundNo}`}
               />
               <StatTile
                 icon={<Clock className="size-3.5" />}
@@ -725,21 +724,16 @@ export default function SessionScoreboard({
                 icon={<TrendingDown className="size-3.5" />}
                 label="Tổng điểm thua"
                 value={formatScore(totalLoss)}
-                sub="Tổng điểm của nhóm âm"
               />
               <StatTile
                 icon={<ArrowLeftRight className="size-3.5" />}
-                label="Cách biệt 1–cuối"
+                label="Cách biệt đầu – cuối"
                 value={
                   leader && lowest
                     ? `${(leader.totalScore ?? 0) - (lowest.totalScore ?? 0)}`
                     : "—"
                 }
-                sub={
-                  lowest
-                    ? `Cuối bảng: ${lowest.playerName.toUpperCase()}`
-                    : undefined
-                }
+                
               />
             </CardContent>
           </Card>
@@ -784,15 +778,15 @@ export default function SessionScoreboard({
               </div>
               <div>
                 <p className="mb-1 text-xs font-bold uppercase tracking-wide text-white/55">
-                  Thưởng phụ & tiền
+                  Thưởng
                 </p>
                 <RuleRow
-                  label="Khạp (mỗi con)"
+                  label="Khạp (mỗi khạp)"
                   value={formatScore(gameConfig.khapPoints)}
                   tone={gameConfig.khapPoints >= 0 ? "pos" : "neg"}
                 />
                 <RuleRow
-                  label="Sảnh (mỗi con)"
+                  label="Sảnh (mỗi sảnh)"
                   value={formatScore(gameConfig.sanhPoints)}
                   tone={gameConfig.sanhPoints >= 0 ? "pos" : "neg"}
                 />
@@ -807,7 +801,7 @@ export default function SessionScoreboard({
                   tone={gameConfig.heodenPoints >= 0 ? "pos" : "neg"}
                 />
                 <RuleRow
-                  label="Hệ số nhân tiền"
+                  label="Hệ số"
                   value={`×${config?.scoreMultiplier ?? 3}`}
                   tone="neu"
                 />
