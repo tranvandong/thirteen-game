@@ -63,6 +63,15 @@ export interface SaveRoundResult {
     accumulatedSanh: number;
     hadKhap: boolean;
     hadSanh: boolean;
+    results: Array<{
+      playerId: string;
+      rank: number;
+      score: number;
+      khapNo: number;
+      sanhNo: number;
+      blackPigNo: number;
+      redPigNo: number;
+    }>;
   };
 }
 
