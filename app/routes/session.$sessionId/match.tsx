@@ -349,7 +349,7 @@ export default function MatchPage() {
                 {
                   key: "khap",
                   label: "Khạp",
-                  icon: <Flame className="size-4" />,
+                  icon: <Flame className="size-5" />,
                   textCls: "text-emerald-300",
                   value: m.accumulated.khap,
                   max: m.gameConfig.maxKhapAccumulate,
@@ -357,7 +357,7 @@ export default function MatchPage() {
                 {
                   key: "sanh",
                   label: "Sảnh",
-                  icon: <Spade className="size-4" />,
+                  icon: <Spade className="size-5" />,
                   textCls: "text-amber-300",
                   value: m.accumulated.sanh,
                   max: m.gameConfig.maxSanhAccumulate,
@@ -371,22 +371,22 @@ export default function MatchPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div
-                          className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider ${it.textCls}`}
+                          className={`flex items-center gap-1.5 text-sm font-black uppercase tracking-wider ${it.textCls}`}
                         >
                           {it.icon}
                           {it.label}
                         </div>
-                        <div className="mt-1 flex items-end gap-1 leading-none">
+                        <div className="mt-1 flex items-end gap-1.5 leading-none">
                           <AccumValue
                             value={it.value}
-                            className={`text-3xl font-black tracking-tight tabular-nums ${it.textCls} drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]`}
+                            className={`text-5xl font-black tracking-tight tabular-nums ${it.textCls} drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]`}
                           />
-                          <span className="mb-0.5 text-xs font-semibold text-white/50">
+                          <span className="mb-1 text-sm font-bold text-white/60">
                             / {it.max}
                           </span>
                         </div>
                       </div>
-                      <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
                         <span className={it.textCls}>{it.icon}</span>
                       </span>
                     </div>
@@ -406,7 +406,7 @@ export default function MatchPage() {
                               ? { backgroundColor: PROGRESS_COLORS[i] }
                               : undefined
                           }
-                          className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                          className={`h-2 flex-1 rounded-full transition-all duration-300 ${
                             i >= it.value ? "bg-white/10" : ""
                           }`}
                         />
@@ -444,7 +444,7 @@ export default function MatchPage() {
                   >
                     {hasDelta && (
                       <span
-                        className={`absolute -right-1.5 -top-2 z-10 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums shadow-sm ring-1 ${
+                        className={`absolute -right-1.5 -top-2 z-10 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-black tabular-nums shadow-sm ring-1 ${
                           delta > 0
                             ? "bg-emerald-500/25 text-emerald-100 ring-emerald-300/30"
                             : "bg-red-500/25 text-red-100 ring-red-300/30"
@@ -470,14 +470,14 @@ export default function MatchPage() {
                         </span>
                       )}
                       <span
-                        className="min-w-0 truncate text-[11px] font-black uppercase tracking-wider text-white/85"
+                        className="min-w-0 truncate text-sm font-black uppercase tracking-wider text-white"
                         title={player.playerName}
                       >
                         {m.pShort(player.playerId)}
                       </span>
                     </div>
                     <span
-                      className={`text-lg font-black leading-tight tabular-nums sm:text-xl ${
+                      className={`text-2xl font-black leading-tight tabular-nums sm:text-3xl ${
                         hasDelta && m.justSavedSnapshot
                           ? delta > 0
                             ? "animate-[score-plus_0.9s_ease-out]"
