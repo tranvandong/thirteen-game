@@ -441,7 +441,7 @@ export default function MatchPage() {
                       {rankChange !== 0 && (
                         <span
                           className={`shrink-0 text-[10px] font-black leading-none tabular-nums ${
-                            rankChange > 0 ? "text-cyan-300" : "text-orange-300"
+                            rankChange > 0 ? "text-emerald-300" : "text-red-300"
                           }`}
                           title={
                             rankChange > 0
@@ -450,7 +450,6 @@ export default function MatchPage() {
                           }
                         >
                           {rankChange > 0 ? "▲" : "▼"}
-                          {Math.abs(rankChange)}
                         </span>
                       )}
                       <span
