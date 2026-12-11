@@ -199,6 +199,27 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
   // Điểm ván gần nhất theo playerId (badge góc ô tổng điểm)
   const lastRoundDeltaByPlayer = lastRoundScoreMap;
 
+  // ── Thay đổi thứ hạng so với tổng điểm TRƯỚC ván gần nhất ────
+  // Persistent (luôn hiển thị, không chỉ ngay sau khi lưu): hạng hiện tại
+  // đối chiếu với hạng tính theo tổng điểm trừ điểm ván gần nhất.
+  // >0 = lên hạng N bậc, <0 = xuống hạng N bậc.
+  const rankChangeByPlayer: Record<string, number> = {};
+  if (Object.keys(lastRoundScoreMap).length > 0) {
+    const prevOrder = [...sorted]
+      .map((s) => ({
+        playerId: s.playerId,
+        prevTotal: s.totalScore - (lastRoundScoreMap[s.playerId] ?? 0),
+      }))
+      .sort((a, b) => b.prevTotal - a.prevTotal)
+      .map((s) => s.playerId);
+    sorted.forEach((s, idx) => {
+      const prevIdx = prevOrder.indexOf(s.playerId);
+      if (prevIdx >= 0 && prevIdx !== idx) {
+        rankChangeByPlayer[s.playerId] = prevIdx - idx;
+      }
+    });
+  }
+
   // ── Hiệu ứng sau lưu ván: cộng/trừ điểm + hoán đổi vị trí ────
   // snapshotKey tăng mỗi khi lưu thành công (action hoặc socket) để
   // match.tsx chạy animation một lần cho đúng lượt đó.
@@ -1052,6 +1073,7 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     sorted,
     totalScore,
     lastRoundDeltaByPlayer,
+    rankChangeByPlayer,
     justSavedSnapshot,
     // realtime / mutations
     isDeletingRound,
