@@ -206,8 +206,8 @@ export function CircularTable3({
 
           <Button
             className={cn(
-              "w-[25%] h-[25%] absolute pointer-events-auto left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-300/50 bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-[0_12px_45px_-8px_rgba(16,185,129,0.8)] ring-2 ring-inset ring-white/25",
-              !disabledSaveButton && !isLoading && "animate-holy-glow",
+              "w-[27%] h-[27%] absolute pointer-events-auto left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-300/50 bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-[0_12px_45px_-8px_rgba(16,185,129,0.8)] ring-2 ring-inset ring-white/25 transition-transform",
+              !disabledSaveButton && !isLoading && "animate-holy-glow active:scale-95",
             )}
             onClick={async (e) => {
               e.stopPropagation();
@@ -238,10 +238,21 @@ export function CircularTable3({
                 <span className="text-sm font-black uppercase tracking-[0.2em] text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]">
                   Lưu
                 </span>
+                {isLoading ? (
+                  <span className="text-[10px] font-bold text-white/85">
+                    Đang lưu...
+                  </span>
+                ) : null}
               </div>
             ) : (
-              <div className="absolute inset-0 w-full h-full flex items-center justify-center z-10">
-                <Swords className="size-14 text-white/40" />
+              <div className="absolute inset-0 z-10 flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-full p-2">
+                <Swords className="size-8 text-white/50" />
+                <span className="text-[11px] font-black tabular-nums text-white/75">
+                  {selectCounter}/{requiredSelections}
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-white/50">
+                  Đã chọn
+                </span>
               </div>
             )}
           </Button>
@@ -316,7 +327,8 @@ export function CircularTable3({
                 {/* Vung hinh tam giac de bat click, giu nguyen clip-path nhu file mau (.border) */}
                 <button
                   type="button"
-                  aria-label={`Chon huong ${section.label}`}
+                  aria-label={`Chọn ${player.name}`}
+                  aria-pressed={isSelected}
                   onClick={() => {
                     handleTap();
                     if (isSelectable) {
@@ -325,17 +337,25 @@ export function CircularTable3({
                   }}
                   disabled={!isSelectable}
                   className={cn(
-                    "pointer-events-auto absolute inset-0 border-solid border-transparent transition-all duration-300 hover:opacity-80 focus-visible:outline-offset-2 focus-visible:outline-white/60",
+                    "pointer-events-auto absolute inset-0 border-solid border-transparent transition-all duration-300 focus-visible:outline-offset-2 focus-visible:outline-white/60",
                     isSelectable
-                      ? "cursor-pointer bg-white/10"
+                      ? "cursor-pointer hover:bg-white/[0.14] hover:opacity-100"
                       : "cursor-default bg-transparent",
+                    showAsActive
+                      ? "opacity-100"
+                      : "opacity-60",
                   )}
                   style={{
                     borderRadius: RADIUS,
                     clipPath: section.clipPath,
-                    ...(showAsActive ? { border: "4px solid #02bc7d" } : {}),
+                    ...(showAsActive
+                      ? {
+                          border: "4px solid #02bc7d",
+                          boxShadow:
+                            "inset 0 0 0 1px rgba(255,255,255,0.18), 0 0 24px rgba(2,188,125,0.35)",
+                        }
+                      : {}),
                     backgroundImage: showAsActive ? getBackgroundImage(score) : "",
-                    opacity: showAsActive ? 1 : 0.5,
                   }}
                 />
 
@@ -344,70 +364,62 @@ export function CircularTable3({
                   style={section.contentStyle}
                 >
                   {showAsActive && (
-                    <div className="pointer-events-auto flex items-center gap-3">
+                    <div className="pointer-events-auto flex items-center gap-2">
                       {/* Khap button */}
                       <button
                         type="button"
+                        aria-pressed={isKhapWinner}
+                        aria-label={`Khạp: ${player.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleTap();
                           toggleKhapPlayer(playerId);
                         }}
                         disabled={nhotVictimIds.includes(playerId)}
-                        className={`flex w-full min-w-28 items-center justify-center gap-1.5 trasition-all duration-300 rounded-2xl border px-4 py-3 text-xs font-black disabled:opacity-40 sm:w-auto ${
+                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-black transition-all duration-200 disabled:opacity-40 ${
                           isKhapWinner
-                            ? "border-emerald-300/60 bg-emerald-400/25 text-emerald-200 shadow-md shadow-emerald-500/20"
+                            ? "border-emerald-300/70 bg-emerald-400/25 text-emerald-100 shadow-[0_0_0_1px_rgba(110,231,183,0.35),0_8px_20px_-8px_rgba(16,185,129,0.7)]"
                             : khapTaken
-                              ? "border-red-400/30 bg-red-500/10 text-red-300 shadow-md"
-                              : "border-white/20 bg-white/10 text-white/75"
+                              ? "border-red-400/30 bg-red-500/10 text-red-300"
+                              : "border-white/25 bg-black/25 text-white/80 backdrop-blur hover:bg-white/15"
                         }`}
                       >
-                        <Flame className="size-3 shrink-0" />
+                        <Flame className="size-3.5 shrink-0" />
                         Khạp
                         {isKhapWinner && khapPtsDisplay > 0 && (
-                          <>
-                            <span className="opacity-30">|</span>
-                            <span>+{khapPtsDisplay}</span>
-                          </>
+                          <span className="tabular-nums">+{khapPtsDisplay}</span>
                         )}
                         {!isKhapWinner && khapPtsLoss > 0 && (
-                          <>
-                            <span className="opacity-30">|</span>
-                            <span>-{khapPtsLoss}</span>
-                          </>
+                          <span className="tabular-nums">-{khapPtsLoss}</span>
                         )}
                       </button>
 
                       {/* Sanh button */}
                       <button
                         type="button"
+                        aria-pressed={isSanhWinner}
+                        aria-label={`Sảnh: ${player.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleTap();
                           toggleSanhPlayer(playerId);
                         }}
                         disabled={nhotVictimIds.includes(playerId)}
-                        className={`flex w-full min-w-28 items-center justify-center gap-1.5 trasition-all duration-300 rounded-2xl border px-4 py-3 text-[12px] font-black disabled:opacity-40 shadow-lg ${
+                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-black transition-all duration-200 disabled:opacity-40 ${
                           isSanhWinner
-                            ? "border-amber-300/60 bg-amber-400/25 text-amber-200 shadow-md shadow-amber-500/20"
+                            ? "border-amber-300/70 bg-amber-400/25 text-amber-100 shadow-[0_0_0_1px_rgba(252,211,77,0.35),0_8px_20px_-8px_rgba(245,158,11,0.7)]"
                             : sanhTaken
-                              ? "border-red-400/30 bg-red-500/10 text-red-300 shadow-md"
-                              : "border-white/20 bg-white/10 text-white/75"
+                              ? "border-red-400/30 bg-red-500/10 text-red-300"
+                              : "border-white/25 bg-black/25 text-white/80 backdrop-blur hover:bg-white/15"
                         }`}
                       >
-                        <Spade className="size-3 shrink-0" />
+                        <Spade className="size-3.5 shrink-0" />
                         Sảnh
                         {isSanhWinner && sanhPtsDisplay > 0 && (
-                          <>
-                            <span className="opacity-30">|</span>
-                            <span>+{sanhPtsDisplay}</span>
-                          </>
+                          <span className="tabular-nums">+{sanhPtsDisplay}</span>
                         )}
                         {!isSanhWinner && sanhPtsLoss > 0 && (
-                          <>
-                            <span className="opacity-30">|</span>
-                            <span>-{sanhPtsLoss}</span>
-                          </>
+                          <span className="tabular-nums">-{sanhPtsLoss}</span>
                         )}
                       </button>
                     </div>
@@ -441,11 +453,16 @@ export function CircularTable3({
                       isSelected && (
                         <span
                           className={cn(
-                            "flex size-6 -mt-2 items-center justify-center rounded-full border border-white/30 text-[16px] font-bold leading-normal text-white shadow-md",
-                            order < 3
+                            "flex size-7 -mt-1 items-center justify-center rounded-full border-2 border-white/80 text-sm font-black leading-none text-white shadow-lg shadow-black/30 ring-4 ring-white/10",
+                            order === 1
                               ? "bg-emerald-500"
-                              : "bg-red-500/80",
+                              : order === 2
+                                ? "bg-cyan-500"
+                                : order === 3
+                                  ? "bg-amber-500"
+                                  : "bg-red-500",
                           )}
+                          title={`Thứ tự chọn ${order}`}
                         >
                           {order}
                         </span>
@@ -453,10 +470,21 @@ export function CircularTable3({
                     )}
 
                     <span
-                      className={`truncate tracking-wider font-bold uppercase leading-tight text-base text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] ${showAsActive ? "mt-1" : "mt-6"}`}
+                      title={player.name}
+                      className={`max-w-full truncate tracking-wider font-black uppercase leading-tight text-base text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] transition-opacity ${showAsActive ? "mt-1 opacity-100" : "mt-6 opacity-70"}`}
                     >
                       {player.name}
                     </span>
+                    {!isFixed && !isSelected && isSelectable && (
+                      <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/45">
+                        Chạm để chọn
+                      </span>
+                    )}
+                    {!isFixed && !isSelected && isSelectable && selectCounter > 0 && (
+                      <span className="text-[10px] font-black tabular-nums text-amber-300/90">
+                        Tiếp theo: {selectCounter + 1}
+                      </span>
+                    )}
 
                     {/* {label && (
                     <span

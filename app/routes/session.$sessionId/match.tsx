@@ -13,6 +13,8 @@ import {
   Pause,
   Play,
   Plus,
+  Crown,
+  TriangleAlert,
 } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { redirect } from "react-router";
@@ -215,7 +217,7 @@ export default function MatchPage() {
 
   return (
     <>
-      <main className="relative mx-auto flex w-full max-w-3xl flex-col px-2 py-2 sm:px-4">
+      <main className="relative mx-auto flex w-full max-w-3xl flex-col gap-3 px-2 py-3 sm:px-4">
         <div className="relative z-10 flex flex-col gap-2">
         {m.isPaused && (
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-3 text-center text-sm font-bold text-amber-300 backdrop-blur">
@@ -230,7 +232,7 @@ export default function MatchPage() {
           }}
           className="overflow-hidden rounded-[2rem] border border-white/15 bg-black/30 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:bg-black/50"
         >
-          <div className="relative px-2 py-3">
+          <div className="relative px-3 py-3.5 sm:px-4">
             {/* <div className="absolute -right-14 top-26 h-36 w-36 rounded-full bg-emerald-400/20 blur-3xl" />
             <div className="absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-amber-400/10 blur-3xl" /> */}
 
@@ -239,141 +241,181 @@ export default function MatchPage() {
                 <h1 className="text-2xl font-black tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] ml-2">
                   Ván <span className="text-amber-300">{m.currentRoundNo}</span>
                 </h1>
-                <div className="flex gap-2">
-                  {m.isOwner && (
-                    <Button
-                      variant={m.isPaused ? "destructive" : "outline"}
-                      size="sm"
-                      onClick={m.togglePause}
-                      title={
-                        m.isPaused
-                          ? "Tiếp tục phiên chơi"
-                          : "Tạm dừng phiên chơi"
-                      }
-                      className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
-                    >
-                      {m.isPaused ? (
-                        <Play className="size-3.5" />
-                      ) : (
-                        <Pause className="size-3.5" />
-                      )}
-                    </Button>
-                  )}
-                  {m.currentRoundId !== undefined && m.currentRoundNo > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    {m.isOwner && (
+                      <Button
+                        variant={m.isPaused ? "destructive" : "outline"}
+                        size="sm"
+                        onClick={m.togglePause}
+                        title={
+                          m.isPaused
+                            ? "Tiếp tục phiên chơi"
+                            : "Tạm dừng phiên chơi"
+                        }
+                        aria-label={
+                          m.isPaused
+                            ? "Tiếp tục phiên chơi"
+                            : "Tạm dừng phiên chơi"
+                        }
+                        className="relative z-10 size-9 border-white/15 bg-white/[0.06] p-0 text-white/70 shadow-none hover:bg-white/15 hover:text-white sm:size-10"
+                      >
+                        {m.isPaused ? (
+                          <Play className="size-4" />
+                        ) : (
+                          <Pause className="size-4" />
+                        )}
+                      </Button>
+                    )}
+                    {m.currentRoundId !== undefined && m.currentRoundNo > 1 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={m.isDeletingRound || m.isPaused}
+                        onClick={() => m.setConfirmDeleteOpen(true)}
+                        title="Xóa ván trước"
+                        aria-label="Xóa ván trước"
+                        className="relative z-10 size-9 border-red-400/40 bg-red-500/15 p-0 text-red-300 shadow-none hover:bg-red-500/25 hover:text-red-200 sm:size-10"
+                      >
+                        {m.isDeletingRound ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Trash className="size-4" />
+                        )}
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={m.isDeletingRound || m.isPaused}
-                      onClick={() => m.setConfirmDeleteOpen(true)}
-                      className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
+                      onClick={m.handleReset}
+                      title="Nhập lại ván này"
+                      aria-label="Nhập lại ván này"
+                      className="relative z-10 size-9 border-white/15 bg-white/[0.06] p-0 text-white/70 shadow-none hover:bg-white/15 hover:text-white sm:size-10"
                     >
-                      {m.isDeletingRound ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Trash className="size-3.5" />
-                      )}
+                      <RotateCcw className="size-4" />
                     </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={m.handleReset}
-                    className="relative z-10 h-9 gap-1.5 border-white/20 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:h-10"
+                  </div>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {[
+                {
+                  key: "khap",
+                  label: "Khạp",
+                  icon: <Flame className="size-4" />,
+                  textCls: "text-emerald-300",
+                  value: m.accumulated.khap,
+                  max: m.gameConfig.maxKhapAccumulate,
+                },
+                {
+                  key: "sanh",
+                  label: "Sảnh",
+                  icon: <Spade className="size-4" />,
+                  textCls: "text-amber-300",
+                  value: m.accumulated.sanh,
+                  max: m.gameConfig.maxSanhAccumulate,
+                },
+              ].map((it) => {
+                const nearLimit = it.value >= it.max - 1;
+                return (
+                  <div
+                    key={it.key}
+                    className={`rounded-3xl border bg-white/[0.06] p-3 ring-1 ring-inset backdrop-blur transition-colors ${
+                      nearLimit
+                        ? "border-amber-300/35 ring-amber-300/20"
+                        : "border-white/15 ring-white/10"
+                    }`}
                   >
-                    <RotateCcw className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div
+                          className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider ${it.textCls}`}
+                        >
+                          {it.icon}
+                          {it.label}
+                        </div>
+                        <div className="mt-1 flex items-end gap-1 leading-none">
+                          <span
+                            className={`text-3xl font-black tracking-tight tabular-nums ${it.textCls} drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]`}
+                          >
+                            {it.value}
+                          </span>
+                          <span className="mb-0.5 text-xs font-semibold text-white/50">
+                            / {it.max}
+                          </span>
+                        </div>
+                      </div>
+                      {nearLimit ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-amber-300 ring-1 ring-amber-300/30">
+                          <TriangleAlert className="size-3" />
+                          Sắp đạt
+                        </span>
+                      ) : (
+                        <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                          <span className={it.textCls}>{it.icon}</span>
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="mt-2.5 flex gap-1"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={it.max}
+                      aria-valuenow={it.value}
+                      aria-label={`${it.label} tích lũy ${it.value}/${it.max}`}
+                    >
+                      {Array.from({ length: it.max }).map((_, i) => (
+                        <div
+                          key={i}
+                          style={
+                            i < it.value
+                              ? { backgroundColor: PROGRESS_COLORS[i] }
+                              : undefined
+                          }
+                          className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                            i >= it.value ? "bg-white/10" : ""
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-4">
-              <div className="overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] p-4 ring-1 ring-inset ring-white/10 backdrop-blur">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-emerald-300">
-                      <Flame className="size-3.5" />
-                      Khạp
-                    </div>
-                    <div className="mt-2 flex items-end gap-1">
-                      <span className="text-4xl font-black tracking-tight text-emerald-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
-                        {m.accumulated.khap}
-                      </span>
-                      <span className="mb-1 text-xs font-semibold text-white/50">
-                        / {m.gameConfig.maxKhapAccumulate}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-emerald-300 ring-1 ring-white/15">
-                    <Flame className="size-5" />
-                  </div>
-                </div>
-                <div className="mt-4 grid grid-cols-10 gap-0.5">
-                  {Array.from({ length: m.gameConfig.maxKhapAccumulate }).map(
-                    (_, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          ...(i < m.accumulated.khap
-                            ? { backgroundColor: PROGRESS_COLORS[i] }
-                            : {}),
-                        }}
-                        className={`h-2 rounded-full transition-all bg-white/10`}
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] p-4 ring-1 ring-inset ring-white/10 backdrop-blur">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-300">
-                      <Spade className="size-3.5" />
-                      Sảnh
-                    </div>
-                    <div className="mt-2 flex items-end gap-1">
-                      <span className="text-4xl font-black tracking-tight text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
-                        {m.accumulated.sanh}
-                      </span>
-                      <span className="mb-1 text-xs font-semibold text-white/50">
-                        / {m.gameConfig.maxSanhAccumulate}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-amber-300 ring-1 ring-white/15">
-                    <Spade className="size-5" />
-                  </div>
-                </div>
-                <div className="mt-4 grid grid-cols-10 gap-0.5">
-                  {Array.from({ length: m.gameConfig.maxSanhAccumulate }).map(
-                    (_, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          ...(i < m.accumulated.sanh
-                            ? { backgroundColor: PROGRESS_COLORS[i] }
-                            : {}),
-                        }}
-                        className={`h-2 rounded-full transition-all bg-white/10`}
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-4 gap-2 my-3">
+            <div className="my-3 grid grid-cols-4 gap-2">
               {m.sorted.map((player, index) => {
                 const score = player.totalScore ?? 0;
+                const isLeader = index === 0;
+                const isLast = index === m.sorted.length - 1;
                 return (
                   <div
                     key={player.playerId}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors ${m.scoreBoxClass(score)}`}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-2 text-center transition-all ${m.scoreBoxClass(score)} ${
+                      isLeader
+                        ? "shadow-[0_0_0_1px_rgba(252,211,77,0.35),0_10px_24px_-12px_rgba(245,158,11,0.55)]"
+                        : ""
+                    }`}
                   >
-                    <span className="text-xs tracking-wider font-black uppercase text-white/85">
+                    {isLeader && (
+                      <span className="absolute -top-2 left-1/2 flex size-5 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-md shadow-amber-500/40 ring-2 ring-[var(--felt-to)]">
+                        <Crown className="size-3" strokeWidth={2.5} />
+                      </span>
+                    )}
+                    <span
+                      className={`max-w-full truncate text-[11px] font-black uppercase tracking-wider ${
+                        isLast && !isLeader
+                          ? "text-white/50"
+                          : "text-white/85"
+                      }`}
+                      title={player.playerName}
+                    >
                       {m.pShort(player.playerId)}
                     </span>
-                    <span className="text-xl font-black tabular-nums">
+                    <span className="text-lg font-black leading-tight tabular-nums sm:text-xl">
                       {m.scoreFmt(score)}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wide text-white/45">
+                      {isLeader ? "Dẫn đầu" : isLast ? "Cuối bảng" : `#${index + 1}`}
                     </span>
                   </div>
                 );
