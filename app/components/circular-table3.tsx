@@ -364,7 +364,7 @@ export function CircularTable3({
                   style={section.contentStyle}
                 >
                   {showAsActive && (
-                    <div className="pointer-events-auto flex items-center gap-2">
+                    <div className="pointer-events-auto flex items-center gap-2.5">
                       {/* Khap button */}
                       <button
                         type="button"
@@ -376,7 +376,7 @@ export function CircularTable3({
                           toggleKhapPlayer(playerId);
                         }}
                         disabled={nhotVictimIds.includes(playerId)}
-                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-black transition-all duration-200 disabled:opacity-40 ${
+                        className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-black transition-all duration-200 active:scale-95 disabled:opacity-40 ${
                           isKhapWinner
                             ? "border-emerald-300/70 bg-emerald-400/25 text-emerald-100 shadow-[0_0_0_1px_rgba(110,231,183,0.35),0_8px_20px_-8px_rgba(16,185,129,0.7)]"
                             : khapTaken
@@ -384,7 +384,7 @@ export function CircularTable3({
                               : "border-white/25 bg-black/25 text-white/80 backdrop-blur hover:bg-white/15"
                         }`}
                       >
-                        <Flame className="size-3.5 shrink-0" />
+                        <Flame className="size-5 shrink-0" />
                         Khạp
                         {isKhapWinner && khapPtsDisplay > 0 && (
                           <span className="tabular-nums">+{khapPtsDisplay}</span>
@@ -405,7 +405,7 @@ export function CircularTable3({
                           toggleSanhPlayer(playerId);
                         }}
                         disabled={nhotVictimIds.includes(playerId)}
-                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-black transition-all duration-200 disabled:opacity-40 ${
+                        className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-black transition-all duration-200 active:scale-95 disabled:opacity-40 ${
                           isSanhWinner
                             ? "border-amber-300/70 bg-amber-400/25 text-amber-100 shadow-[0_0_0_1px_rgba(252,211,77,0.35),0_8px_20px_-8px_rgba(245,158,11,0.7)]"
                             : sanhTaken
@@ -413,7 +413,7 @@ export function CircularTable3({
                               : "border-white/25 bg-black/25 text-white/80 backdrop-blur hover:bg-white/15"
                         }`}
                       >
-                        <Spade className="size-3.5 shrink-0" />
+                        <Spade className="size-5 shrink-0" />
                         Sảnh
                         {isSanhWinner && sanhPtsDisplay > 0 && (
                           <span className="tabular-nums">+{sanhPtsDisplay}</span>
@@ -584,17 +584,17 @@ export function CircularTable3({
                 <button
                   onClick={() => updateKhapCount(-1)}
                   disabled={khapCount <= 1}
-                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30"
+                  className="relative z-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95 disabled:opacity-30"
                 >
-                  <Minus className="size-4" />
+                  <Minus className="size-5" />
                 </button>
-                <span className="w-6 text-center font-bold text-white">{khapCount}</span>
+                <span className="w-8 text-center text-lg font-black tabular-nums text-white">{khapCount}</span>
                 <button
                   onClick={() => updateKhapCount(1)}
                   disabled={khapCount >= gameConfig.maxKhapAccumulate}
-                  className="relative z-0 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30"
+                  className="relative z-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95 disabled:opacity-30"
                 >
-                  <Plus className="size-4" />
+                  <Plus className="size-5" />
                 </button>
               </div>
             </div>
