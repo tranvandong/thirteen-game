@@ -13,14 +13,16 @@ import {
   Pause,
   Play,
   Plus,
-  Crown,
   TriangleAlert,
+  ArrowUp,
+  ArrowDown,
+  Minus,
 } from "lucide-react";
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { redirect } from "react-router";
 import { db } from "~/db/client.server";
 import { sessions } from "~/db/schema/sessions";
-import { players, sessionTotals } from "~/db/schema";
+import { players, sessionTotals, rounds, roundResults } from "~/db/schema";
 import {
   deleteRound,
   getRoundMeta,
@@ -77,7 +79,25 @@ export async function loader({
     getRoundMeta(session.id),
   ]);
 
-  return { roundMeta, playerTotals };
+  // Điểm ván gần nhất — badge biến động trên hàng tổng điểm
+  const lastRoundScores =
+    roundMeta.currentRoundNo > 1
+      ? await db
+          .select({
+            playerId: roundResults.playerId,
+            score: roundResults.score,
+          })
+          .from(roundResults)
+          .innerJoin(rounds, eq(roundResults.roundId, rounds.id))
+          .where(
+            and(
+              eq(rounds.sessionId, session.id),
+              eq(rounds.roundNo, roundMeta.currentRoundNo - 1),
+            ),
+          )
+      : [];
+
+  return { roundMeta, playerTotals, lastRoundScores };
 }
 
 const isRedirectResponse = (error: unknown) =>
@@ -385,42 +405,106 @@ export default function MatchPage() {
             <div className="my-3 grid grid-cols-4 gap-2">
               {m.sorted.map((player, index) => {
                 const score = player.totalScore ?? 0;
-                const isLeader = index === 0;
-                const isLast = index === m.sorted.length - 1;
+                const delta = m.lastRoundDeltaByPlayer[player.playerId];
+                const hasDelta = typeof delta === "number" && delta !== 0;
+                const isNew = m.justSavedSnapshot?.nextOrder[index] === player.playerId;
+                const prevIdx = m.justSavedSnapshot?.prevOrder.indexOf(
+                  player.playerId,
+                );
+                const moved =
+                  isNew &&
+                  typeof prevIdx === "number" &&
+                  prevIdx >= 0 &&
+                  prevIdx !== index;
+                const moveUp = moved && (prevIdx ?? 0) > index;
                 return (
                   <div
-                    key={player.playerId}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-2 text-center transition-all ${m.scoreBoxClass(score)} ${
-                      isLeader
-                        ? "shadow-[0_0_0_1px_rgba(252,211,77,0.35),0_10px_24px_-12px_rgba(245,158,11,0.55)]"
-                        : ""
+                    key={`${player.playerId}-${m.justSavedSnapshot?.key ?? "idle"}`}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 overflow-visible rounded-2xl border px-1.5 py-2 text-center transition-all duration-300 ${m.scoreBoxClass(score)} ${
+                      moved
+                        ? moveUp
+                          ? "animate-[score-up_0.7s_ease-out]"
+                          : "animate-[score-down_0.7s_ease-out]"
+                          : ""
                     }`}
                   >
-                    {isLeader && (
-                      <span className="absolute -top-2 left-1/2 flex size-5 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-md shadow-amber-500/40 ring-2 ring-[var(--felt-to)]">
-                        <Crown className="size-3" strokeWidth={2.5} />
+                    {hasDelta && (
+                      <span
+                        className={`absolute -right-1.5 -top-2 z-10 inline-flex items-center gap-px rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums shadow-md ring-1 ${
+                          delta > 0
+                            ? "bg-emerald-500 text-white ring-emerald-300/50"
+                            : "bg-red-500 text-white ring-red-300/50"
+                        }`}
+                        title={`Ván trước: ${m.scoreFmt(delta)}`}
+                      >
+                        {delta > 0 ? (
+                          <ArrowUp className="size-2.5" strokeWidth={3} />
+                        ) : (
+                          <ArrowDown className="size-2.5" strokeWidth={3} />
+                        )}
+                        {m.scoreFmt(delta)}
+                      </span>
+                    )}
+                    {moved && (
+                      <span
+                        className={`absolute -left-1.5 top-1 z-10 inline-flex items-center rounded-full px-1 py-0.5 text-[9px] font-black shadow ring-1 ${
+                          moveUp
+                            ? "bg-cyan-500 text-white ring-cyan-300/60"
+                            : "bg-orange-500 text-white ring-orange-300/60"
+                        }`}
+                        title={
+                          moveUp
+                            ? `Tăng hạng: #${(prevIdx ?? 0) + 1} → #${index + 1}`
+                            : `Giảm hạng: #${(prevIdx ?? 0) + 1} → #${index + 1}`
+                        }
+                      >
+                        {moveUp ? "▲" : "▼"}
+                        {Math.abs((prevIdx ?? 0) - index)}
                       </span>
                     )}
                     <span
-                      className={`max-w-full truncate text-[11px] font-black uppercase tracking-wider ${
-                        isLast && !isLeader
-                          ? "text-white/50"
-                          : "text-white/85"
-                      }`}
+                      className="max-w-full truncate text-[11px] font-black uppercase tracking-wider text-white/85"
                       title={player.playerName}
                     >
                       {m.pShort(player.playerId)}
                     </span>
-                    <span className="text-lg font-black leading-tight tabular-nums sm:text-xl">
+                    <span
+                      className={`text-lg font-black leading-tight tabular-nums sm:text-xl ${
+                        hasDelta && m.justSavedSnapshot
+                          ? delta > 0
+                            ? "animate-[score-plus_0.9s_ease-out]"
+                            : "animate-[score-minus_0.9s_ease-out]"
+                          : ""
+                      }`}
+                    >
                       {m.scoreFmt(score)}
-                    </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wide text-white/45">
-                      {isLeader ? "Dẫn đầu" : isLast ? "Cuối bảng" : `#${index + 1}`}
                     </span>
                   </div>
                 );
               })}
             </div>
+            <style>{`
+              @keyframes score-plus {
+                0% { transform: translateY(6px) scale(1.25); opacity: 0.4; }
+                35% { transform: translateY(-2px) scale(1.08); opacity: 1; }
+                100% { transform: translateY(0) scale(1); opacity: 1; }
+              }
+              @keyframes score-minus {
+                0% { transform: translateY(-6px) scale(1.25); opacity: 0.4; }
+                35% { transform: translateY(2px) scale(1.08); opacity: 1; }
+                100% { transform: translateY(0) scale(1); opacity: 1; }
+              }
+              @keyframes score-up {
+                0% { transform: translateY(10px); }
+                45% { transform: translateY(-4px); }
+                100% { transform: translateY(0); }
+              }
+              @keyframes score-down {
+                0% { transform: translateY(-10px); }
+                45% { transform: translateY(4px); }
+                100% { transform: translateY(0); }
+              }
+            `}</style>
             <CircularTable3
               players={players}
               ranking={m.ranking}

@@ -11,6 +11,8 @@ export interface MatchLoaderData {
     orderNo: number;
     totalScore: number | null;
   }>;
+  /** Điểm từng người ở ván gần nhất (để hiện badge biến động + hiệu ứng). */
+  lastRoundScores?: Array<{ playerId: string; score: number }>;
   textToSpeed?: any
 }
 

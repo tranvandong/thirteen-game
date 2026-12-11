@@ -176,6 +176,66 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     })
     .sort((a, b) => b.totalScore - a.totalScore);
 
+  // ── Biến động ván trước (badge trên hàng tổng điểm) ──────────
+  // lastRoundScores từ loader (ván gần nhất đã lưu) — nhưng sau khi vừa
+  // lưu ván mới, totals đã gồm ván đó nên badge phải là điểm của chính
+  // ván vừa lưu; hook xử lý bằng cách cập nhật từ action/socket (xem
+  // saveEffect/socket bên dưới qua setLastRoundScores).
+  const [lastRoundScoreMap, setLastRoundScoreMap] = useState<
+    Record<string, number>
+  >(() =>
+    Object.fromEntries(
+      (loaderData.lastRoundScores ?? []).map((r) => [r.playerId, r.score]),
+    ),
+  );
+
+  // Khi loader refetch (matchLoaderFetcher) có ván mới nhất khác, đồng bộ lại
+  useEffect(() => {
+    const rows = matchLoaderFetcher.data?.lastRoundScores;
+    if (!rows) return;
+    setLastRoundScoreMap(Object.fromEntries(rows.map((r) => [r.playerId, r.score])));
+  }, [matchLoaderFetcher.data?.lastRoundScores]);
+
+  // Điểm ván gần nhất theo playerId (badge góc ô tổng điểm)
+  const lastRoundDeltaByPlayer = lastRoundScoreMap;
+
+  // ── Hiệu ứng sau lưu ván: cộng/trừ điểm + hoán đổi vị trí ────
+  // snapshotKey tăng mỗi khi lưu thành công (action hoặc socket) để
+  // match.tsx chạy animation một lần cho đúng lượt đó.
+  const [justSavedSnapshot, setJustSavedSnapshot] = useState<{
+    key: number;
+    deltas: Record<string, number>;
+    prevOrder: string[];
+    nextOrder: string[];
+  } | null>(null);
+  const prevSortedRef = useRef<Array<{ playerId: string; totalScore: number }>>(
+    [],
+  );
+  useEffect(() => {
+    prevSortedRef.current = sorted.map((s) => ({
+      playerId: s.playerId,
+      totalScore: s.totalScore ?? 0,
+    }));
+  }, [sorted]);
+
+  const triggerSaveAnimation = (
+    deltas: Record<string, number>,
+    nextTotals: Array<{ playerId: string; totalScore: number }>,
+  ) => {
+    const prevOrder = prevSortedRef.current.map((s) => s.playerId);
+    const nextOrder = [...nextTotals]
+      .sort((a, b) => b.totalScore - a.totalScore)
+      .map((t) => t.playerId);
+    setJustSavedSnapshot({
+      key: Date.now(),
+      deltas,
+      prevOrder,
+      nextOrder,
+    });
+    // Badge ván trước luôn phản ánh ván vừa lưu
+    setLastRoundScoreMap(deltas);
+  };
+
   const totalScore = playerTotals.reduce(
     (acc, pt) =>
       acc + (pt.totalScore !== null && pt.totalScore > 0 ? pt.totalScore : 0),
@@ -382,6 +442,14 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     if (data.totals) {
       setTotals(data.totals);
       setTotalsOverride(toTotalsMap(data.totals));
+      // Hiệu ứng cộng/trừ + hoán đổi vị trí ngay sau khi lưu ván
+      const deltas = Object.fromEntries(
+        ((data.round as unknown as Round)?.results ?? []).map((r) => [
+          r.playerId,
+          r.score,
+        ]),
+      );
+      triggerSaveAnimation(deltas, data.totals);
     }
 
     // Reset bảng về ván mới ngay lập tức (không chờ broadcast).
@@ -413,6 +481,14 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       setTotals(payload.totals);
       setTotalsOverride(toTotalsMap(payload.totals));
       if (payload.roundMeta) setRoundMetaOverride(payload.roundMeta);
+
+      // Hiệu ứng cộng/trừ + hoán đổi vị trí cho client nhận broadcast
+      // (người vừa lưu đã chạy hiệu ứng từ action và handledRoundNoRef
+      // trùng nên sẽ không chạy lại bên dưới — vẫn an toàn nếu lệch nhịp).
+      const deltas = Object.fromEntries(
+        (payload.round.results ?? []).map((r) => [r.playerId, r.score]),
+      );
+      triggerSaveAnimation(deltas, payload.totals);
 
       // Nếu action response đã xử lý ván này (handledRoundNoRef khớp),
       // không reset 2 lần — chỉ cần roundMetaOverride là đủ (action đã
@@ -977,6 +1053,8 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     isReady,
     sorted,
     totalScore,
+    lastRoundDeltaByPlayer,
+    justSavedSnapshot,
     // realtime / mutations
     isDeletingRound,
     isSaving,
