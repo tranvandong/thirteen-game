@@ -482,22 +482,20 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       setTotalsOverride(toTotalsMap(payload.totals));
       if (payload.roundMeta) setRoundMetaOverride(payload.roundMeta);
 
-      // Hiệu ứng cộng/trừ + hoán đổi vị trí cho client nhận broadcast
-      // (người vừa lưu đã chạy hiệu ứng từ action và handledRoundNoRef
-      // trùng nên sẽ không chạy lại bên dưới — vẫn an toàn nếu lệch nhịp).
-      const deltas = Object.fromEntries(
-        (payload.round.results ?? []).map((r) => [r.playerId, r.score]),
-      );
-      triggerSaveAnimation(deltas, payload.totals);
-
       // Nếu action response đã xử lý ván này (handledRoundNoRef khớp),
-      // không reset 2 lần — chỉ cần roundMetaOverride là đủ (action đã
-      // gọi matchLoaderFetcher.load, sẽ sớm có roundMeta mới).
-      // Vẫn cập nhật store/override ở trên để đảm bảo dữ liệu authoritative.
+      // không chạy hiệu ứng/reset 2 lần — người vừa lưu đã animation từ
+      // action; socket đến sau không được ghi đè badge ván trước.
       if (handledRoundNoRef.current === payload.round.roundNo) {
         return;
       }
       handledRoundNoRef.current = payload.round.roundNo;
+
+      // Hiệu ứng cộng/trừ + hoán đổi vị trí cho client nhận broadcast
+      // (người vừa lưu đã chạy từ action nên bỏ qua ở trên).
+      const deltas = Object.fromEntries(
+        (payload.round.results ?? []).map((r) => [r.playerId, r.score]),
+      );
+      triggerSaveAnimation(deltas, payload.totals);
 
       // Client khác (không phải người vừa lưu) chuyển sang bảng ván mới.
       resetScoringState();

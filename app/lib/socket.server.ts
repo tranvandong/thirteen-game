@@ -111,10 +111,41 @@ export async function broadcastRoundSaved(
     .orderBy(desc(rounds.roundNo))
     .limit(1);
 
+  // Kèm kết quả từng người chơi của ván vừa lưu để client tính badge
+  // biến động điểm (delta) — round thô từ DB không có trường results.
+  const roundWithResults = round
+    ? {
+        ...round,
+        results: await db
+          .select({
+            playerId: roundResults.playerId,
+            rank: roundResults.rank,
+            score: roundResults.score,
+            khapno: roundResults.khapno,
+            sanhno: roundResults.sanhno,
+            blackPigNo: roundResults.blackPigNo,
+            redPigNo: roundResults.redPigNo,
+          })
+          .from(roundResults)
+          .where(eq(roundResults.roundId, round.id))
+          .then((rows) =>
+            rows.map((r) => ({
+              playerId: r.playerId,
+              rank: r.rank,
+              score: r.score,
+              khapNo: r.khapno,
+              sanhNo: r.sanhno,
+              blackPigNo: r.blackPigNo,
+              redPigNo: r.redPigNo,
+            })),
+          ),
+      }
+    : undefined;
+
   const room = sessionRoom(sessionCode);
   io.to(room).emit("round:finished", {
     sessionCode,
-    round,
+    round: roundWithResults,
     roundMeta,
     totals,
   });

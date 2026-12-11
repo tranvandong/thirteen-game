@@ -234,7 +234,23 @@ export async function saveRound(
       totals.push({ playerId: r.playerId, totalScore: newTotal });
     }
 
-    return { roundId: round.id, roundNo: round.roundNo, round, totals };
+    return {
+      roundId: round.id,
+      roundNo: round.roundNo,
+      round: {
+        ...round,
+        results: results.map((r) => ({
+          playerId: r.playerId,
+          rank: r.rank,
+          score: r.score,
+          khapNo: r.khapno,
+          sanhNo: r.sanhno,
+          blackPigNo: r.blackPigNo,
+          redPigNo: r.redPigNo,
+        })),
+      },
+      totals,
+    };
   });
 
   return saved;
