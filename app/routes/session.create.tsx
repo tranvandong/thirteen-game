@@ -381,9 +381,6 @@ export default function CreateSession() {
           >
             <ChevronLeft className="size-5" />
           </Link>
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-lg shadow-amber-500/25 ring-1 ring-amber-200/40">
-            <Spade className="size-5" />
-          </div>
           <div className="min-w-0">
             <h1 className="truncate text-base font-black uppercase tracking-wide text-white">
               Tạo phòng chơi
@@ -466,7 +463,7 @@ export default function CreateSession() {
                     className={`flex min-h-20 flex-col items-center justify-center rounded-2xl bg-gradient-to-br px-2 py-2 shadow-md ${RANK_COLORS[i]}`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wide opacity-75">
-                      Hạng {RANK_LABELS[i]}
+                      {RANK_LABELS[i]}
                     </span>
                     <span className="mt-1 text-xl font-black">
                       {score > 0 ? `+${score}` : score}
