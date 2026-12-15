@@ -33,7 +33,6 @@ import {
   Sparkles,
   PiggyBank,
   Swords,
-  Crown,
   Zap,
   Target,
   Loader2,
@@ -69,7 +68,10 @@ export async function action({ request }: Route.ActionArgs) {
   const data = await request.formData();
 
   // ── 1. Đọc dữ liệu từ form ──────────────────────────────
-  const ownerName = (data.get("ownerName") as string)?.trim();
+  // Tên chủ phòng mặc định "Chu Phong" — form không còn trường nhập,
+  // chỉ lấy từ FormData nếu có (phòng khi gửi thủ công), còn lại dùng mặc định.
+  const ownerName =
+    ((data.get("ownerName") as string)?.trim() || "Chu Phong");
   const playerNames = [1, 2, 3, 4].map((i) =>
     (data.get(`player${i}`) as string)?.trim(),
   );
@@ -298,7 +300,6 @@ function PlayerRow({
 
 export default function CreateSession() {
   const [formData, setFormData] = useState({
-    ownerName: "Chu Phong",
     player1: "ATien",
     player2: "XTien",
     player3: "Dong",
@@ -330,8 +331,6 @@ export default function CreateSession() {
   // Client-side validation chạy trước khi submit
   const validateForm = () => {
     const errs: Record<string, string> = {};
-    if (!formData.ownerName.trim())
-      errs.ownerName = "Vui lòng nhập tên chủ phòng";
     for (let i = 1; i <= 4; i++) {
       const v = formData[`player${i}` as keyof typeof formData] as string;
       if (!v?.trim()) errs[`player${i}`] = `Vui lòng nhập tên người chơi ${i}`;
@@ -397,38 +396,6 @@ export default function CreateSession() {
       </header>
 
       <main className="relative mx-auto grid max-w-3xl gap-4 px-4 py-5">
-        {/* Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-amber-300/25 bg-gradient-to-br from-emerald-800/70 via-emerald-900/60 to-emerald-950/70 p-5 shadow-2xl shadow-black/40 ring-1 ring-inset ring-white/10 backdrop-blur-md dark:from-emerald-950/70 dark:via-emerald-950/60 dark:to-black/70">
-          <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-400/15 blur-3xl" />
-          <div className="absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative">
-              <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">
-                <Zap className="size-4" />
-                Thirteen Game
-              </div>
-              <h2 className="text-2xl font-black uppercase tracking-tight text-white drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]">
-                Tạo bàn chơi mới
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm leading-6 text-emerald-50/80">
-                Nhập tên người chơi và luật điểm. Sau khi tạo, bạn sẽ nhận được
-                mã phòng để chia sẻ cho mọi người cùng tham gia.
-              </p>
-            </div>
-            <div className="relative flex shrink-0 items-center gap-3 rounded-2xl bg-amber-400/15 p-4 ring-1 ring-amber-300/30">
-              <Crown className="size-7 text-amber-300" />
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300/80">
-                  Chủ phòng
-                </p>
-                <p className="text-sm font-black text-white">
-                  {formData.ownerName || "—"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <Form
           id="create-form"
           method="post"
@@ -440,46 +407,8 @@ export default function CreateSession() {
           className="flex flex-col gap-4"
           aria-busy={isSubmitting}
         >
-          {/* ── Chủ phòng ─────────────────────────────────── */}
-          <Card className={PANEL_CLASS}>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base text-white">
-                <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300">
-                  <Spade className="size-4" />
-                </div>
-                Thông tin chủ phòng
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="ownerName"
-                  className="text-xs font-semibold text-white/70"
-                >
-                  Tên của bạn
-                </Label>
-                <Input
-                  id="ownerName"
-                  name="ownerName"
-                  value={formData.ownerName}
-                  onChange={(e) => {
-                    set("ownerName", e.target.value);
-                    if (errors.ownerName)
-                      setErrors((p) => ({ ...p, ownerName: "" }));
-                  }}
-                  placeholder="Nhập tên của bạn"
-                  className={`h-11 rounded-2xl border-white/20 bg-white/10 text-white placeholder:text-white/35 focus-visible:border-amber-300/60 focus-visible:ring-amber-300/30 ${
-                    errors.ownerName ? "border-red-400 aria-invalid:border-red-400" : ""
-                  }`}
-                />
-                {errors.ownerName && (
-                  <p className="text-xs font-semibold text-red-300">
-                    {errors.ownerName}
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          {/* Chủ phòng mặc định "Chu Phong" (server lưu DB) */}
+          <input type="hidden" name="ownerName" value="Chu Phong" />
 
           {/* ── Người chơi ────────────────────────────────── */}
           <Card className={PANEL_CLASS}>
