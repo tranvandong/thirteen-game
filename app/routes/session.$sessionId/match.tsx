@@ -21,10 +21,13 @@ import { sessions } from "~/db/schema/sessions";
 import { players, sessionTotals, rounds, roundResults } from "~/db/schema";
 import {
   deleteRound,
+  getLastRound,
   getRoundMeta,
   saveRound,
+  updateLastRound,
   type RoundResultInput,
 } from "~/lib/round.server";
+import type { RoundDetailSnapshot } from "~/types/match.type";
 import { useMatchScoring } from "~/hooks/useMatchScoring";
 import { CircularTable3 } from "~/components/circular-table3";
 import type { MatchLoaderData } from "~/types/match.type";
@@ -75,25 +78,24 @@ export async function loader({
     getRoundMeta(session.id),
   ]);
 
-  // Điểm ván gần nhất — badge biến động trên hàng tổng điểm
-  const lastRoundScores =
-    roundMeta.currentRoundNo > 1
-      ? await db
-          .select({
-            playerId: roundResults.playerId,
-            score: roundResults.score,
-          })
-          .from(roundResults)
-          .innerJoin(rounds, eq(roundResults.roundId, rounds.id))
-          .where(
-            and(
-              eq(rounds.sessionId, session.id),
-              eq(rounds.roundNo, roundMeta.currentRoundNo - 1),
-            ),
-          )
-      : [];
+  // Ván gần nhất — badge biến động trên hàng tổng điểm + dữ liệu cho
+  // dialog "Sửa ván gần nhất". Bọc try/catch cho cột `detail` để chưa
+  // chạy db:push vẫn trả được phần còn lại (detail = null → legacy).
+  let lastRound: Awaited<ReturnType<typeof getLastRound>> = null;
+  try {
+    lastRound = await getLastRound(session.id);
+  } catch (err) {
+    console.error("getLastRound failed, falling back:", err);
+    lastRound = null;
+  }
 
-  return { roundMeta, playerTotals, lastRoundScores };
+  const lastRoundScores =
+    lastRound?.results.map((r) => ({
+      playerId: r.playerId,
+      score: r.score,
+    })) ?? [];
+
+  return { roundMeta, playerTotals, lastRoundScores, lastRound };
 }
 
 const isRedirectResponse = (error: unknown) =>
@@ -151,25 +153,75 @@ export async function action({ request, params }: Route.ActionArgs) {
       return { success: true, sessionCode };
     }
 
+    if (intent === "edit-round") {
+      const roundId = formData.get("roundId") as string;
+      const payloadRaw = formData.get("payload") as string;
+      const detailRaw = formData.get("detail") as string | null;
+
+      if (!roundId || !payloadRaw) {
+        return { error: "Thiếu dữ liệu ván đấu", sessionCode };
+      }
+
+      let results: RoundResultInput[];
+      let detail: RoundDetailSnapshot | null = null;
+      try {
+        results = JSON.parse(payloadRaw) as RoundResultInput[];
+        if (detailRaw) detail = JSON.parse(detailRaw) as RoundDetailSnapshot;
+      } catch {
+        return { error: "Dữ liệu ván đấu không hợp lệ", sessionCode };
+      }
+
+      try {
+        const updated = await updateLastRound(
+          sessionCode,
+          roundId,
+          results,
+          detail,
+        );
+        return {
+          success: true,
+          roundId: updated.roundId,
+          roundNo: updated.roundNo,
+          totals: updated.totals,
+          lastRoundScores: updated.lastRoundScores,
+          sessionCode,
+        };
+      } catch (err) {
+        // 409 = ván không còn là ván gần nhất (đã bị xoá/sửa bởi người khác)
+        if (err instanceof Response && err.status === 409) {
+          return {
+            error:
+              "Ván này không còn là ván gần nhất (có thể đã bị xoá hoặc sửa bởi người khác).",
+            conflict: true,
+            sessionCode,
+          };
+        }
+        throw err;
+      }
+    }
+
     if (intent !== "save-round") {
       return { error: "Yeu cau khong hop le", sessionCode };
     }
 
     const createdBy = formData.get("createdBy") as string;
     const payloadRaw = formData.get("payload") as string;
+    const detailRaw = formData.get("detail") as string | null;
 
     if (!createdBy || !payloadRaw) {
       return { error: "Thieu du lieu van dau", sessionCode };
     }
 
     let results: RoundResultInput[];
+    let detail: RoundDetailSnapshot | null = null;
     try {
       results = JSON.parse(payloadRaw) as RoundResultInput[];
+      if (detailRaw) detail = JSON.parse(detailRaw) as RoundDetailSnapshot;
     } catch {
       return { error: "Du lieu van dau khong hop le", sessionCode };
     }
 
-    const saved = await saveRound(sessionCode, createdBy, results);
+    const saved = await saveRound(sessionCode, createdBy, results, detail);
     return {
       success: true,
       roundNo: saved.roundNo,
@@ -191,6 +243,9 @@ export async function action({ request, params }: Route.ActionArgs) {
     }
     if (intent === "delete-round") {
       return { error: "Không thể xóa ván đấu", sessionCode };
+    }
+    if (intent === "edit-round") {
+      return { error: "Không thể sửa ván đấu. Vui lòng thử lại.", sessionCode };
     }
     return { error: "Yeu cau khong hop le", sessionCode };
   }

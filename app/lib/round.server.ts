@@ -6,6 +6,10 @@ import { rounds } from "~/db/schema/rounds";
 import { roundResults } from "~/db/schema/round-results";
 import { sessionTotals } from "~/db/schema/session-totals";
 import { sessions } from "~/db/schema/sessions";
+import type {
+  LastRoundData,
+  RoundDetailSnapshot,
+} from "~/types/match.type";
 
 export interface KhapSanhLimits {
   khapLimit: number;
@@ -116,10 +120,61 @@ export async function getRoundMeta(sessionDbId: string) {
   };
 }
 
+export interface UpdateLastRoundResult {
+  roundId: string;
+  roundNo: number;
+  totals: Array<{ playerId: string; totalScore: number }>;
+  /** Điểm từng người sau khi sửa (badge ván trước phía client). */
+  lastRoundScores: Array<{ playerId: string; score: number }>;
+}
+
+/**
+ * Ván gần nhất của session (kèm results + detail) cho loader/dialog sửa.
+ * Trả null khi chưa có ván nào. `detail` null với ván lưu trước tính năng
+ * sửa ván (chế độ legacy phía client).
+ */
+export async function getLastRound(
+  sessionDbId: string,
+): Promise<LastRoundData | null> {
+  const [round] = await db
+    .select({
+      id: rounds.id,
+      roundNo: rounds.roundNo,
+      accumulatedKhap: rounds.accumulatedKhap,
+      accumulatedSanh: rounds.accumulatedSanh,
+      hadKhap: rounds.hadKhap,
+      hadSanh: rounds.hadSanh,
+      hadNhot: rounds.hadNhot,
+      detail: rounds.detail,
+    })
+    .from(rounds)
+    .where(eq(rounds.sessionId, sessionDbId))
+    .orderBy(desc(rounds.roundNo))
+    .limit(1);
+
+  if (!round) return null;
+
+  const results = await db
+    .select({
+      playerId: roundResults.playerId,
+      rank: roundResults.rank,
+      score: roundResults.score,
+      khapno: roundResults.khapno,
+      sanhno: roundResults.sanhno,
+      blackPigNo: roundResults.blackPigNo,
+      redPigNo: roundResults.redPigNo,
+    })
+    .from(roundResults)
+    .where(eq(roundResults.roundId, round.id));
+
+  return { ...round, results };
+}
+
 export async function saveRound(
   sessionCode: string,
   createdBy: string,
   results: RoundResultInput[],
+  detail?: RoundDetailSnapshot | null,
 ): Promise<SaveRoundResult> {
   const [session] = await db
     .select()
@@ -186,6 +241,7 @@ export async function saveRound(
         hadKhap,
         hadSanh,
         hadNhot,
+        detail: detail ?? null,
       })
       .returning();
 
@@ -315,5 +371,138 @@ export async function deleteRound(
     // Xóa theo thứ tự: roundResults trước, sau đó rounds (tránh FK violation)
     await tx.delete(roundResults).where(eq(roundResults.roundId, roundId));
     await tx.delete(rounds).where(eq(rounds.id, roundId));
+  });
+}
+
+/**
+ * Sửa ván gần nhất: thay roundResults bằng bản mới, điều chỉnh
+ * sessionTotals theo delta (mới − cũ) và cập nhật snapshot detail.
+ * Chỉ cho sửa khi roundId vẫn là ván có roundNo lớn nhất của session —
+ * nếu đã có ván mới hơn (hoặc ván đã bị xoá) thì ném 409 để client
+ * đóng dialog và tải lại dữ liệu.
+ */
+export async function updateLastRound(
+  sessionCode: string,
+  roundId: string,
+  results: RoundResultInput[],
+  detail: RoundDetailSnapshot | null,
+): Promise<UpdateLastRoundResult> {
+  const [session] = await db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.code, sessionCode))
+    .limit(1);
+
+  if (!session) {
+    throw new Response("Session not found", { status: 404 });
+  }
+  if (results.length === 0) {
+    throw new Response("Round results required", { status: 400 });
+  }
+
+  return db.transaction(async (tx) => {
+    const [round] = await tx
+      .select()
+      .from(rounds)
+      .where(and(eq(rounds.id, roundId), eq(rounds.sessionId, session.id)))
+      .limit(1);
+
+    if (!round) {
+      throw new Response("Round not found in this session", { status: 404 });
+    }
+
+    const [latest] = await tx
+      .select({ id: rounds.id })
+      .from(rounds)
+      .where(eq(rounds.sessionId, session.id))
+      .orderBy(desc(rounds.roundNo))
+      .limit(1);
+
+    if (latest?.id !== roundId) {
+      throw new Response("Round is no longer the latest round", {
+        status: 409,
+      });
+    }
+
+    const oldResults = await tx
+      .select()
+      .from(roundResults)
+      .where(eq(roundResults.roundId, roundId));
+    const oldScoreByPlayer = new Map(
+      oldResults.map((r) => [r.playerId, r.score]),
+    );
+
+    // Cập nhật kết quả từng người
+    for (const r of results) {
+      await tx
+        .update(roundResults)
+        .set({
+          rank: r.rank,
+          score: r.score,
+          khapno: r.khapno,
+          sanhno: r.sanhno,
+          blackPigNo: r.blackPigNo,
+          redPigNo: r.redPigNo,
+        })
+        .where(
+          and(
+            eq(roundResults.roundId, roundId),
+            eq(roundResults.playerId, r.playerId),
+          ),
+        );
+    }
+
+    // Cờ hadKhap/hadSanh/hadNhot suy từ kết quả/snapshot mới
+    await tx
+      .update(rounds)
+      .set({
+        hadKhap: results.some((r) => r.khapno > 0),
+        hadSanh: results.some((r) => r.sanhno > 0),
+        hadNhot: results.some((r) => r.nhotterId !== ""),
+        detail: detail ?? round.detail ?? null,
+      })
+      .where(eq(rounds.id, roundId));
+
+    // Điều chỉnh tổng điểm theo delta
+    const totals: Array<{ playerId: string; totalScore: number }> = [];
+    for (const r of results) {
+      const delta = r.score - (oldScoreByPlayer.get(r.playerId) ?? 0);
+      const [existing] = await tx
+        .select()
+        .from(sessionTotals)
+        .where(
+          and(
+            eq(sessionTotals.sessionId, session.id),
+            eq(sessionTotals.playerId, r.playerId),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        const newTotal = existing.totalScore + delta;
+        await tx
+          .update(sessionTotals)
+          .set({ totalScore: newTotal, updatedAt: new Date() })
+          .where(eq(sessionTotals.id, existing.id));
+        totals.push({ playerId: r.playerId, totalScore: newTotal });
+      } else {
+        await tx.insert(sessionTotals).values({
+          sessionId: session.id,
+          playerId: r.playerId,
+          totalScore: delta,
+        });
+        totals.push({ playerId: r.playerId, totalScore: delta });
+      }
+    }
+
+    return {
+      roundId,
+      roundNo: round.roundNo,
+      totals,
+      lastRoundScores: results.map((r) => ({
+        playerId: r.playerId,
+        score: r.score,
+      })),
+    };
   });
 }

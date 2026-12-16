@@ -263,6 +263,42 @@ export async function broadcastRoundDeleted(
   io.to(room).emit("score:updated", { sessionCode, totals });
 }
 
+/**
+ * Sau khi ván gần nhất được sửa: broadcast round:updated (kèm totals +
+ * điểm ván vừa sửa) + score:updated cho toàn bộ room.
+ */
+export async function broadcastRoundUpdated(
+  sessionCode: string,
+  roundId: string,
+) {
+  const io = getIOSafe();
+  if (!io) return;
+
+  const sessionDbId = await resolveSessionDbId(sessionCode);
+  if (!sessionDbId) return;
+
+  const totals = await readTotals(sessionDbId);
+  const rows = await db
+    .select({
+      playerId: roundResults.playerId,
+      score: roundResults.score,
+    })
+    .from(roundResults)
+    .where(eq(roundResults.roundId, roundId));
+
+  const room = sessionRoom(sessionCode);
+  io.to(room).emit("round:updated", {
+    sessionCode,
+    roundId,
+    totals,
+    lastRoundScores: rows.map((r) => ({
+      playerId: r.playerId,
+      score: Number(r.score),
+    })),
+  });
+  io.to(room).emit("score:updated", { sessionCode, totals });
+}
+
 // ── Init ──────────────────────────────────────────────────────
 
 export function initSocketServer(httpServer: HttpServer) {
@@ -463,6 +499,20 @@ export function initSocketServer(httpServer: HttpServer) {
           await broadcastRoundDeleted(sessionCode, roundId);
         } catch (err) {
           console.error("broadcastRoundDeleted failed:", err);
+        }
+      },
+    );
+
+    /**
+     * Client vừa sửa ván gần nhất. Broadcast round:updated + score:updated.
+     */
+    socket.on(
+      "round:update",
+      async ({ sessionCode, roundId }: { sessionCode: string; roundId: string }) => {
+        try {
+          await broadcastRoundUpdated(sessionCode, roundId);
+        } catch (err) {
+          console.error("broadcastRoundUpdated failed:", err);
         }
       },
     );
