@@ -263,40 +263,6 @@ export async function broadcastRoundDeleted(
   io.to(room).emit("score:updated", { sessionCode, totals });
 }
 
-/**
- * Sau khi 1 ván được sửa: broadcast round:updated (kèm điểm mới của ván
- * để client cập nhật badge) + score:updated (totals sau sửa).
- */
-export async function broadcastRoundUpdated(
-  sessionCode: string,
-  roundId: string,
-  exceptParticipantId?: string,
-) {
-  const io = getIOSafe();
-  if (!io) return;
-
-  const sessionDbId = await resolveSessionDbId(sessionCode);
-  if (!sessionDbId) return;
-
-  const totals = await readTotals(sessionDbId);
-  const results = await db
-    .select({
-      playerId: roundResults.playerId,
-      score: roundResults.score,
-      rank: roundResults.rank,
-    })
-    .from(roundResults)
-    .where(eq(roundResults.roundId, roundId));
-
-  const room = sessionRoom(sessionCode);
-  io.to(room).emit("round:updated", { sessionCode, roundId, results });
-  io.to(room).emit("score:updated", {
-    sessionCode,
-    totals,
-    actorParticipantId: exceptParticipantId,
-  });
-}
-
 // ── Init ──────────────────────────────────────────────────────
 
 export function initSocketServer(httpServer: HttpServer) {
@@ -497,29 +463,6 @@ export function initSocketServer(httpServer: HttpServer) {
           await broadcastRoundDeleted(sessionCode, roundId);
         } catch (err) {
           console.error("broadcastRoundDeleted failed:", err);
-        }
-      },
-    );
-
-    /**
-     * Client vừa sửa 1 ván (action đã commit DB). Broadcast
-     * round:updated + score:updated cho toàn bộ room.
-     */
-    socket.on(
-      "round:update",
-      async ({
-        sessionCode,
-        roundId,
-        actorParticipantId,
-      }: {
-        sessionCode: string;
-        roundId: string;
-        actorParticipantId?: string;
-      }) => {
-        try {
-          await broadcastRoundUpdated(sessionCode, roundId, actorParticipantId);
-        } catch (err) {
-          console.error("broadcastRoundUpdated failed:", err);
         }
       },
     );

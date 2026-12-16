@@ -94,18 +94,6 @@ export function publishRoundDeleted(sessionCode: string, roundId: string) {
 }
 
 /**
- * Báo cho Socket.IO server rằng 1 ván vừa được sửa.
- * Server broadcast `round:updated` + `score:updated`.
- */
-export function publishRoundUpdated(
-  sessionCode: string,
-  roundId: string,
-  actorParticipantId?: string,
-) {
-  getSocket().emit("round:update", { sessionCode, roundId, actorParticipantId });
-}
-
-/**
  * Báo cho Socket.IO server rằng 1 participant vừa chọn nhân vật (player).
  * Server sẽ đọc lại tên (authoritative) rồi broadcast `player:selected`
  * cho toàn bộ room — mỗi thiết bị hiện push notification (toast).
@@ -180,16 +168,6 @@ export function onScoreUpdated(callback: (data: ScoreUpdatedEvent) => void) {
 
 export function onRoundDeleted(callback: (data: RoundDeletedEvent) => void) {
   getSocket().on("round:deleted", callback);
-}
-
-export interface RoundUpdatedEvent {
-  sessionCode: string;
-  roundId: string;
-  results: Array<{ playerId: string; score: number; rank: number }>;
-}
-
-export function onRoundUpdated(callback: (data: RoundUpdatedEvent) => void) {
-  getSocket().on("round:updated", callback);
 }
 
 // ─────────────────────────────────────────────
@@ -289,9 +267,6 @@ export const offScoreUpdated = (cb?: (data: ScoreUpdatedEvent) => void) =>
 
 export const offRoundDeleted = (cb?: (data: RoundDeletedEvent) => void) =>
   off("round:deleted", cb);
-
-export const offRoundUpdated = (cb?: (data: RoundUpdatedEvent) => void) =>
-  off("round:updated", cb);
 
 export const offJoinDirectSuccess = (
   cb?: (data: JoinDirectSuccessEvent) => void,

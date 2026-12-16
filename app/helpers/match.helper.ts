@@ -143,29 +143,6 @@ export const computedScoresHelper = ({
   return s;
 };
 
-/**
- * Tổn thất đền bài cho từng nạn nhân bị nhốt:
- * ecPts (2× điểm hạng cuối) + điểm heo của nạn nhân đó.
- * Tách dùng chung cho màn ghi ván và dialog sửa ván.
- */
-export const computeDenBaiLosses = (
-  activeNhot: NhotBai | null,
-  gameConfig: GameConfigs,
-  playerCount: number,
-): Record<string, number> => {
-  if (!activeNhot || !activeNhot.dennerId) return {};
-  const ecPts =
-    Math.abs(gameConfig.rankPoints[playerCount - 1] ?? 0) * 2;
-  const heoPts = (heo: { do: number; den: number }) =>
-    heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
-  return Object.fromEntries(
-    activeNhot.victims.map((v) => [
-      v.victimId,
-      ecPts + heoPts(v.heo ?? { do: 0, den: 0 }),
-    ]),
-  );
-};
-
 export const reRanking = (ranking: string[], activeNhot: NhotBai | null) => {
   console.log("ranking: ", ranking);
   console.log("activeNhot: ", activeNhot);
