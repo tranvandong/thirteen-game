@@ -21,16 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import {
   Flame,
@@ -687,18 +677,7 @@ export function EditLastRoundDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={tryClose}>
-        <DialogContent
-          className="flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md"
-          // Khi dialog xác nhận "bỏ thay đổi" đang mở, mọi thao tác chạm/phím
-          // ngoài đó (bao gồm chọn "Tiếp tục sửa") không được phép đóng
-          // dialog sửa — nếu không dialog sửa sẽ đóng chồng với confirm.
-          onInteractOutside={(e) => {
-            if (confirmClose) e.preventDefault();
-          }}
-          onEscapeKeyDown={(e) => {
-            if (confirmClose) e.preventDefault();
-          }}
-        >
+        <DialogContent className="relative flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
           <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-4 py-4 pr-12 text-left">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
               <Pencil className="size-5" />
@@ -809,11 +788,29 @@ export function EditLastRoundDialog({
                             {chipState.label}
                           </span>
                         )}
-                        {changed && (
-                          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2 py-0.5 text-[10px] font-black tabular-nums text-amber-200">
-                            {fmtScore(oldScore)} → {fmtScore(score)}
+                        {/* Góc phải: thay đổi (vàng, nhỏ) + tổng điểm */}
+                        <div className="ml-auto flex shrink-0 items-baseline gap-1.5">
+                          {changed && (
+                            <span
+                              className="text-[11px] font-black tabular-nums text-yellow-400"
+                              title={`Gốc ${fmtScore(oldScore)}`}
+                            >
+                              {fmtScore(score - oldScore)}
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "text-xl font-black tabular-nums leading-none",
+                              score > 0
+                                ? "text-emerald-300"
+                                : score < 0
+                                  ? "text-red-300"
+                                  : "text-white/50",
+                            )}
+                          >
+                            {fmtScore(score)}
                           </span>
-                        )}
+                        </div>
                       </div>
 
                       {/* Khạp / Sảnh */}
@@ -877,21 +874,6 @@ export function EditLastRoundDialog({
                       )}
                     </div>
 
-                    {/* ── Cột 2: điểm ván này ── */}
-                    <div className="flex shrink-0 items-center">
-                      <span
-                        className={cn(
-                          "text-xl font-black tabular-nums leading-none",
-                          score > 0
-                            ? "text-emerald-300"
-                            : score < 0
-                              ? "text-red-300"
-                              : "text-white/50",
-                        )}
-                      >
-                        {fmtScore(score)}
-                      </span>
-                    </div>
                   </div>
                     )}
                   </SortableRankCard>
@@ -1145,36 +1127,40 @@ export function EditLastRoundDialog({
               </p>
             )}
           </div>
+          {/* Overlay xác nhận khi huỷ lúc đã sửa — render BÊN TRONG dialog
+              sửa để không xung đột lớp portal với dialog ngoài (trước đây
+              dùng AlertDialog lồng ngoài khiến chọn "Tiếp tục sửa" bị lỗi). */}
+          {confirmClose && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[2rem] bg-black/60 p-4 backdrop-blur-sm">
+              <div className="w-full max-w-xs rounded-3xl border border-white/15 bg-[var(--felt-to)] p-5 text-center ring-1 ring-inset ring-white/10">
+                <p className="text-sm font-black text-white">Bỏ thay đổi?</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/65">
+                  Các chỉnh sửa cho ván {lastRound.roundNo} sẽ không được
+                  lưu.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    className="h-10 border-white/20 bg-white/10 font-black text-white hover:bg-white/20 hover:text-white"
+                    onClick={() => setConfirmClose(false)}
+                  >
+                    Tiếp tục sửa
+                  </Button>
+                  <Button
+                    className="h-10 bg-gradient-to-b from-red-500 to-red-700 font-black text-white hover:from-red-400 hover:to-red-600"
+                    onClick={() => {
+                      setConfirmClose(false);
+                      onOpenChange(false);
+                    }}
+                  >
+                    Bỏ thay đổi
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
-
-      {/* Xác nhận khi huỷ lúc đã sửa */}
-      <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
-        <AlertDialogContent className="rounded-3xl border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
-              Bỏ thay đổi?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-white/65">
-              Các chỉnh sửa cho ván {lastRound.roundNo} sẽ không được lưu.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white">
-              Tiếp tục sửa
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmClose(false);
-                onOpenChange(false);
-              }}
-              variant="destructive"
-            >
-              Bỏ thay đổi
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
