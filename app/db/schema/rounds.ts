@@ -1,7 +1,6 @@
 import {
   boolean,
   integer,
-  jsonb,
   pgTable,
   timestamp,
   uuid,
@@ -35,14 +34,6 @@ export const rounds = pgTable("rounds", {
   hadSanh: boolean("had_sanh").notNull().default(false),
 
   hadNhot: boolean("had_nhot").notNull().default(false),
-
-  /**
-   * Snapshot chi tiết ván (ranking gốc, khạp/sảnh, danh sách chặt heo,
-   * nhốt + đền bài) — null với ván lưu trước tính năng sửa ván gần nhất.
-   * Kiểu hoá ở app/types/match.type.ts (RoundDetailSnapshot) qua
-   * $type<>() để tránh import vòng schema <-> types.
-   */
-  detail: jsonb("detail").$type<import("~/types/match.type").RoundDetailSnapshot | null>(),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -24,21 +24,17 @@ import {
   onRoundFinished,
   onScoreUpdated,
   onRoundDeleted,
-  onRoundUpdated,
   offRoundFinished,
   offScoreUpdated,
   offRoundDeleted,
-  offRoundUpdated,
   publishRound,
   publishRoundDeleted,
-  publishRoundUpdated,
   setSessionPaused,
   onSessionPaused,
   offSessionPaused,
 } from "~/lib/socket.client";
 import {
   buildPigCounts,
-  computeDenBaiLosses,
   computedScoresHelper,
   playTTS,
   reRanking,
@@ -293,9 +289,6 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
   const [submitted, setSubmitted] = useState(false);
   const [confirmNhot, setConfirmNhot] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  // Dialog sửa ván gần nhất
-  const [editRoundOpen, setEditRoundOpen] = useState(false);
-  const editingRoundIdRef = useRef<string | null>(null);
 
   const playerIdsKey = useMemo(
     () => players.map((p) => p.id).join(","),
@@ -636,10 +629,20 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     showDenBai,
   ]);
 
-  const denBaiLosses = useMemo(
-    () => computeDenBaiLosses(activeNhot, gameConfig, players.length),
-    [activeNhot, gameConfig, players.length],
-  );
+  const denBaiLosses = useMemo(() => {
+    if (!activeNhot || !activeNhot.dennerId) return {};
+
+    const ecPts = Math.abs(gameConfig.rankPoints[players.length - 1]) * 2;
+    const heoPts = (heo: { do: number; den: number }) =>
+      heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
+
+    return Object.fromEntries(
+      activeNhot.victims.map((v) => {
+        const loss = ecPts + heoPts(v.heo ?? { do: 0, den: 0 });
+        return [v.victimId, loss];
+      }),
+    );
+  }, [activeNhot, gameConfig, players.length]);
 
   const selectableIds = useMemo(() => {
     if (!activeNhot) return players.map((p) => p.id);
@@ -942,23 +945,12 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       nhotterId: activeNhot?.nhotterId ?? "",
     }));
 
-    // Snapshot chi tiết để dialog "Sửa ván gần nhất" mở lại đúng nguyên bản.
-    const detail = {
-      ranking,
-      khapWinnerId: khapWinner,
-      khapCount,
-      sanhWinnerId: sanhWinner,
-      chatHeoList,
-      nhot: activeNhot,
-    };
-
     saveAttemptRef.current += 1;
     await fetcher.submit(
       {
         intent: "save-round",
         createdBy: currentParticipant.id,
         payload: JSON.stringify(results),
-        detail: JSON.stringify(detail),
       },
       { method: "post" },
     );

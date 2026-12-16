@@ -94,14 +94,6 @@ export function publishRoundDeleted(sessionCode: string, roundId: string) {
 }
 
 /**
- * Báo cho Socket.IO server rằng ván gần nhất vừa được sửa thành công.
- * Server broadcast `round:updated` + `score:updated` cho toàn bộ room.
- */
-export function publishRoundUpdated(sessionCode: string, roundId: string) {
-  getSocket().emit("round:update", { sessionCode, roundId });
-}
-
-/**
  * Báo cho Socket.IO server rằng 1 participant vừa chọn nhân vật (player).
  * Server sẽ đọc lại tên (authoritative) rồi broadcast `player:selected`
  * cho toàn bộ room — mỗi thiết bị hiện push notification (toast).
@@ -142,7 +134,6 @@ export function setSessionPaused(sessionCode: string, paused: boolean) {
 //   round:finished  { sessionCode, round, roundMeta, totals }
 //   score:updated   { sessionCode, totals }
 //   round:deleted   { sessionCode, roundId }
-//   round:updated   { sessionCode, roundId, totals, lastRoundScores }
 //
 // Lưu ý: broadcast được thực hiện ở server (action) sau khi ghi xong
 // DB, KHÔNG phát từ client. Client chỉ lắng nghe và cập nhật store.
@@ -167,14 +158,6 @@ export interface RoundDeletedEvent {
   roundId: string;
 }
 
-export interface RoundUpdatedEvent {
-  sessionCode: string;
-  roundId: string;
-  totals: Array<{ playerId: string; totalScore: number }>;
-  /** Điểm từng người của ván vừa sửa (cho badge ván trước). */
-  lastRoundScores: Array<{ playerId: string; score: number }>;
-}
-
 export function onRoundFinished(callback: (data: RoundFinishedEvent) => void) {
   getSocket().on("round:finished", callback);
 }
@@ -185,10 +168,6 @@ export function onScoreUpdated(callback: (data: ScoreUpdatedEvent) => void) {
 
 export function onRoundDeleted(callback: (data: RoundDeletedEvent) => void) {
   getSocket().on("round:deleted", callback);
-}
-
-export function onRoundUpdated(callback: (data: RoundUpdatedEvent) => void) {
-  getSocket().on("round:updated", callback);
 }
 
 // ─────────────────────────────────────────────
@@ -288,9 +267,6 @@ export const offScoreUpdated = (cb?: (data: ScoreUpdatedEvent) => void) =>
 
 export const offRoundDeleted = (cb?: (data: RoundDeletedEvent) => void) =>
   off("round:deleted", cb);
-
-export const offRoundUpdated = (cb?: (data: RoundUpdatedEvent) => void) =>
-  off("round:updated", cb);
 
 export const offJoinDirectSuccess = (
   cb?: (data: JoinDirectSuccessEvent) => void,
