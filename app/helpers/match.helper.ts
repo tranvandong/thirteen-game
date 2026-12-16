@@ -143,9 +143,30 @@ export const computedScoresHelper = ({
   return s;
 };
 
+/**
+ * Mức đền bài của từng nạn nhân khi có đền bài: |điểm hạng cuối| × 2 + heo.
+ * Dùng chung cho màn ghi ván (useMatchScoring) và dialog sửa ván.
+ */
+export const computeDenBaiLosses = (
+  activeNhot: NhotBai | null,
+  gameConfig: GameConfigs,
+  playerCount: number,
+): Record<string, number> => {
+  if (!activeNhot || !activeNhot.dennerId) return {};
+
+  const ecPts = Math.abs(gameConfig.rankPoints[playerCount - 1]) * 2;
+  const heoPts = (heo: { do: number; den: number }) =>
+    heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
+
+  return Object.fromEntries(
+    activeNhot.victims.map((v) => {
+      const loss = ecPts + heoPts(v.heo ?? { do: 0, den: 0 });
+      return [v.victimId, loss];
+    }),
+  );
+};
+
 export const reRanking = (ranking: string[], activeNhot: NhotBai | null) => {
-  console.log("ranking: ", ranking);
-  console.log("activeNhot: ", activeNhot);
 
   const rankingMap = new Map(ranking.map((pid, i) => [pid, i + 1]));
   const lastIndex = ranking.length - 1;
