@@ -51,9 +51,6 @@ import {
   publishRoundUpdated,
 } from "~/lib/socket.client";
 import { addToast } from "~/stores/useToastStore";
-import { NhotBaiDialog } from "./nhotbai-dialog";
-import { ChatHeoDialog } from "./chatheo-dialog";
-import type { VictimHeo } from "~/types/match.type";
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -260,8 +257,6 @@ interface EditLastRoundDialogProps {
   onSaved: () => void;
 }
 
-type NhotForm = { nhotterId: string; victims: VictimHeo[] };
-
 // ── Component ───────────────────────────────────────────
 
 export function EditLastRoundDialog({
@@ -285,20 +280,6 @@ export function EditLastRoundDialog({
     buildEditState(lastRound, players, gameConfig),
   );
   const [confirmClose, setConfirmClose] = useState(false);
-  const [nhotDialogOpen, setNhotDialogOpen] = useState(false);
-  const [chatHeoDialogOpen, setChatHeoDialogOpen] = useState(false);
-  const [chatForm, setChatForm] = useState({
-    chatterId: "",
-    victimId: "",
-    heo: { do: 0, den: 0 },
-  });
-  const [nhotForm, setNhotForm] = useState<NhotForm>({
-    nhotterId: "",
-    victims: [],
-  });
-  const [nhotShowDenBai, setNhotShowDenBai] = useState(false);
-  const [nhotDennerId, setNhotDennerId] = useState<string | null>(null);
-  const [nhotDenForIds, setNhotDenForIds] = useState<string[]>([]);
 
   const fetcher = useFetcher<{
     success?: boolean;
@@ -312,8 +293,6 @@ export function EditLastRoundDialog({
   useEffect(() => {
     if (!open) return;
     setState(initialState);
-    setNhotDialogOpen(false);
-    setChatHeoDialogOpen(false);
   }, [open, initialState]);
 
   // Ván bị xoá khi đang mở dialog → đóng + toast.
@@ -336,15 +315,22 @@ export function EditLastRoundDialog({
   const pShort = (id: string) =>
     (players.find((p) => p.id === id)?.name ?? id).split(" ").pop()!;
 
+  // Lượt chặt heo hợp lệ (đã chọn đủ người chặt + bị chặt, khác nhau).
+  // Dòng đang soạn dở (chưa chọn đủ) không ảnh hưởng điểm.
+  const validChatHeo = state.chatHeoList.filter(
+    (c) => c.chatterId && c.victimId && c.chatterId !== c.victimId,
+  );
+
   const scores = useMemo(
     () =>
       computeScores(
         players,
-        state,
+        { ...state, chatHeoList: validChatHeo },
         gameConfig,
         { khap: lastRound.accumulatedKhap, sanh: lastRound.accumulatedSanh },
       ),
-    [players, state, gameConfig, lastRound],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [players, state, validChatHeo, gameConfig, lastRound],
   );
 
   const originalScores = useMemo(
@@ -370,8 +356,8 @@ export function EditLastRoundDialog({
     state.khapWinnerId !== initialState.khapWinnerId ||
     state.khapCount !== initialState.khapCount ||
     state.sanhWinnerId !== initialState.sanhWinnerId ||
-    JSON.stringify(state.chatHeoList) !== JSON.stringify(initialState.chatHeoList) ||
-    JSON.stringify(state.nhot) !== JSON.stringify(initialState.nhot);
+    JSON.stringify(state.chatHeoList) !==
+      JSON.stringify(initialState.chatHeoList);
 
   const nhotVictimIds = state.nhot?.victims.map((v) => v.victimId) ?? [];
   const nhotOthers = players
@@ -454,81 +440,54 @@ export function EditLastRoundDialog({
       chatHeoList: prev.chatHeoList.filter((c) => c.id !== id),
     }));
 
-  const openChatHeoDialog = () => {
-    setChatForm({ chatterId: "", victimId: "", heo: { do: 0, den: 0 } });
-    setChatHeoDialogOpen(true);
-  };
-
-  const addChatHeo = () => {
-    if (
-      !chatForm.chatterId ||
-      !chatForm.victimId ||
-      (!chatForm.heo.do && !chatForm.heo.den)
-    )
-      return;
+  /** Thêm lượt chặt heo mới — chỉnh sửa ngay trên dòng (select box). */
+  const addChatHeoRow = () => {
     setState((prev) => ({
       ...prev,
       chatHeoList: [
         ...prev.chatHeoList,
         {
-          id: `ch-${Date.now()}`,
-          chatterId: chatForm.chatterId,
-          chatterName:
-            players.find((p) => p.id === chatForm.chatterId)?.name ?? "",
-          victimId: chatForm.victimId,
-          victimName:
-            players.find((p) => p.id === chatForm.victimId)?.name ?? "",
-          heo: { ...chatForm.heo },
+          id: `ch-${Date.now()}-${prev.chatHeoList.length}`,
+          chatterId: "",
+          chatterName: "",
+          victimId: "",
+          victimName: "",
+          heo: { do: 0, den: 0 },
         },
       ],
     }));
-    setChatHeoDialogOpen(false);
   };
 
-  const openNhotDialog = () => {
-    setNhotForm({
-      nhotterId: state.nhot?.nhotterId ?? "",
-      victims: state.nhot?.victims ?? [],
-    });
-    setNhotShowDenBai(Boolean(state.nhot?.dennerId));
-    setNhotDennerId(state.nhot?.dennerId ?? null);
-    setNhotDenForIds(state.nhot?.denForIds ?? []);
-    setNhotDialogOpen(true);
-  };
-
-  const saveNhot = () => {
-    if (!nhotForm.nhotterId || nhotForm.victims.length === 0) return;
-    const denFor =
-      nhotShowDenBai && nhotDennerId
-        ? nhotDenForIds.filter((id) => id !== nhotDennerId)
-        : [];
+  /** Đổi người chặt / người bị chặt của một lượt (kèm sync tên hiển thị). */
+  const updateChatHeoPlayer = (
+    id: string,
+    field: "chatterId" | "victimId",
+    playerId: string,
+  ) => {
     setState((prev) => ({
       ...prev,
-      nhot: {
-        id: prev.nhot?.id ?? `nh-${Date.now()}`,
-        nhotterId: nhotForm.nhotterId,
-        victims: nhotForm.victims.map((v) => ({
-          victimId: v.victimId,
-          heo: { do: v.heo?.do ?? 0, den: v.heo?.den ?? 0 },
-        })),
-        dennerId: nhotDennerId ?? undefined,
-        denForIds: denFor,
-      },
+      chatHeoList: prev.chatHeoList.map((c) => {
+        if (c.id !== id) return c;
+        const next = { ...c, [field]: playerId };
+        // Không cho hai người trùng nhau — tự gỡ lựa chọn bên kia.
+        if (
+          playerId &&
+          next.chatterId &&
+          next.chatterId === next.victimId
+        ) {
+          if (field === "chatterId") next.victimId = "";
+          else next.chatterId = "";
+        }
+        return {
+          ...next,
+          chatterName:
+            players.find((p) => p.id === next.chatterId)?.name ?? "",
+          victimName:
+            players.find((p) => p.id === next.victimId)?.name ?? "",
+        };
+      }),
     }));
-    setNhotDialogOpen(false);
   };
-
-  const removeNhot = () => {
-    setState((prev) => ({ ...prev, nhot: null }));
-    setNhotDialogOpen(false);
-  };
-
-  const nhotDennerCandidates = nhotForm.victims
-    .map((v) => v.victimId)
-    .filter((id) => id !== nhotForm.nhotterId);
-  const nhotDenForCandidates = nhotDennerId
-    ? nhotDennerCandidates.filter((id) => id !== nhotDennerId)
-    : nhotDennerCandidates;
 
   const handleSave = async () => {
     if (!dirty || isSaving || isPaused) return;
@@ -537,7 +496,12 @@ export function EditLastRoundDialog({
       khap: lastRound.accumulatedKhap,
       sanh: lastRound.accumulatedSanh,
     };
-    const newScores = computeScores(players, state, gameConfig, accumulated);
+    const newScores = computeScores(
+      players,
+      { ...state, chatHeoList: validChatHeo },
+      gameConfig,
+      accumulated,
+    );
 
     // Rank lưu DB phải ánh xạ y hệt luồng ghi ván (reRanking xử lý riêng
     // trường hợp nhốt, ví dụ nhốt 2 người).
@@ -559,7 +523,7 @@ export function EditLastRoundDialog({
       // Heo/nhốt per-player, đúng công thức buildPigCounts của luồng ghi ván.
       let red = 0;
       let black = 0;
-      state.chatHeoList.forEach((c) => {
+      validChatHeo.forEach((c) => {
         if (c.victimId === p.id) {
           red -= c.heo?.do ?? 0;
           black -= c.heo?.den ?? 0;
@@ -593,7 +557,8 @@ export function EditLastRoundDialog({
       khapWinnerId: state.khapWinnerId,
       khapCount: state.khapCount || (state.khapWinnerId ? 1 : 0),
       sanhWinnerId: state.sanhWinnerId,
-      chatHeoList: state.chatHeoList,
+      // Chỉ lưu các lượt chặt đã chọn đủ người — bỏ dòng đang soạn dở.
+      chatHeoList: validChatHeo,
       nhot: state.nhot,
     };
 
@@ -877,11 +842,11 @@ export function EditLastRoundDialog({
                     variant="outline"
                     size="sm"
                     type="button"
-                    onClick={openChatHeoDialog}
+                    onClick={addChatHeoRow}
                     className="h-8 gap-1 rounded-xl border-white/20 bg-white/10 px-2.5 text-[11px] font-bold text-white/80 hover:bg-white/20 hover:text-white"
                   >
                     <Plus className="size-3.5" />
-                    Thêm
+                    Thêm lượt
                   </Button>
                 )}
               </div>
@@ -938,28 +903,67 @@ export function EditLastRoundDialog({
                 <div className="flex flex-col gap-2">
                   {state.chatHeoList.length === 0 && (
                     <p className="text-xs italic text-white/45">
-                      Chưa có lượt chặt heo nào.
+                      Chưa có lượt chặt heo nào — bấm "Thêm lượt" để thêm.
                     </p>
                   )}
                   {state.chatHeoList.map((c) => (
                     <div
                       key={c.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-400/25 bg-red-500/10 p-3"
+                      className="flex flex-col gap-2 rounded-2xl border border-red-400/25 bg-red-500/10 p-3"
                     >
+                      {/* Người chọn + bị chọn bằng select box */}
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-black text-white">
-                          {pShort(c.chatterId)}
-                        </span>
-                        <Scissors className="size-3.5 text-red-400" />
-                        <span className="text-sm font-black text-red-300">
-                          {pShort(c.victimId)}
-                        </span>
+                        <select
+                          value={c.chatterId}
+                          aria-label="Người chặt"
+                          onChange={(e) =>
+                            updateChatHeoPlayer(c.id, "chatterId", e.target.value)
+                          }
+                          className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-2 py-1.5 text-xs font-black text-white outline-none focus:border-amber-300/50"
+                        >
+                          <option value="" disabled className="bg-neutral-900">
+                            Người chặt
+                          </option>
+                          {players.map((p) => (
+                            <option key={p.id} value={p.id} className="bg-neutral-900">
+                              {pShort(p.id)}
+                            </option>
+                          ))}
+                        </select>
+                        <Scissors className="size-3.5 shrink-0 text-red-400" />
+                        <select
+                          value={c.victimId}
+                          aria-label="Người bị chặt"
+                          onChange={(e) =>
+                            updateChatHeoPlayer(c.id, "victimId", e.target.value)
+                          }
+                          className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-2 py-1.5 text-xs font-black text-white outline-none focus:border-red-400/50"
+                        >
+                          <option value="" disabled className="bg-neutral-900">
+                            Bị chặt
+                          </option>
+                          {players.map((p) => (
+                            <option key={p.id} value={p.id} className="bg-neutral-900">
+                              {pShort(p.id)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          aria-label="Xoá lượt chặt heo"
+                          onClick={() => removeChatHeo(c.id)}
+                          className="flex size-7 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-red-500/15 hover:text-red-300"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </div>
+
+                      {/* Số lượng heo đỏ / đen */}
                       <div className="flex items-center gap-1.5">
                         {(["do", "den"] as HeoType[]).map((t) => (
                           <div
                             key={t}
-                            className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/25 px-1.5 py-1"
+                            className="flex flex-1 items-center justify-between gap-1 rounded-xl border border-white/10 bg-black/25 px-1.5 py-1"
                           >
                             <span
                               className={cn(
@@ -972,36 +976,30 @@ export function EditLastRoundDialog({
                             >
                               <PiggyBank className="size-3.5" />
                             </span>
-                            <button
-                              type="button"
-                              aria-label={`Bớt heo ${t === "do" ? "đỏ" : "đen"}`}
-                              onClick={() => updateChatHeo(c.id, t, -1)}
-                              disabled={(c.heo?.[t] ?? 0) <= 0}
-                              className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20 disabled:opacity-30"
-                            >
-                              −
-                            </button>
-                            <span className="w-4 text-center text-sm font-black tabular-nums text-white">
-                              {c.heo?.[t] ?? 0}
+                            <span className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label={`Bớt heo ${t === "do" ? "đỏ" : "đen"}`}
+                                onClick={() => updateChatHeo(c.id, t, -1)}
+                                disabled={(c.heo?.[t] ?? 0) <= 0}
+                                className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20 disabled:opacity-30"
+                              >
+                                −
+                              </button>
+                              <span className="w-4 text-center text-sm font-black tabular-nums text-white">
+                                {c.heo?.[t] ?? 0}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Thêm heo ${t === "do" ? "đỏ" : "đen"}`}
+                                onClick={() => updateChatHeo(c.id, t, 1)}
+                                className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20"
+                              >
+                                +
+                              </button>
                             </span>
-                            <button
-                              type="button"
-                              aria-label={`Thêm heo ${t === "do" ? "đỏ" : "đen"}`}
-                              onClick={() => updateChatHeo(c.id, t, 1)}
-                              className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20"
-                            >
-                              +
-                            </button>
                           </div>
                         ))}
-                        <button
-                          type="button"
-                          aria-label="Xoá lượt chặt heo"
-                          onClick={() => removeChatHeo(c.id)}
-                          className="flex size-7 items-center justify-center rounded-full text-white/60 transition hover:bg-red-500/15 hover:text-red-300"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
                       </div>
                     </div>
                   ))}
@@ -1009,102 +1007,6 @@ export function EditLastRoundDialog({
               )}
             </section>
 
-            {/* ── Section Nhốt bài ── */}
-            <section className="mb-2 mt-3 rounded-3xl border border-white/10 bg-black/25 p-4">
-              <div className="mb-3 flex items-center gap-2.5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
-                  <Lock className="size-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                    Nhốt bài
-                  </p>
-                  <p className="text-[10px] font-semibold text-white/45">
-                    {state.nhot
-                      ? `${pShort(state.nhot.nhotterId)} nhốt ${state.nhot.victims
-                          .map((v) => pShort(v.victimId))
-                          .join(", ")}`
-                      : "Chưa có lượt nhốt nào"}
-                  </p>
-                </div>
-              </div>
-
-              {state.legacyFrozen ? (
-                <p className="text-xs italic leading-5 text-white/50">
-                  Ván cũ có nhốt bài nhưng không lưu chi tiết — giữ nguyên như
-                  đã tính. Xoá ván này rồi ghi lại nếu cần thay đổi nhốt.
-                </p>
-              ) : state.nhot ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-2xl border border-amber-300/30 bg-white/10 px-3 py-1.5 text-xs font-black text-amber-300">
-                      <Lock className="size-3.5" />
-                      {pShort(state.nhot.nhotterId)}
-                    </span>
-                    {state.nhot.victims.map((v) => (
-                      <span
-                        key={v.victimId}
-                        className="inline-flex items-center gap-1 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-black text-red-300"
-                      >
-                        {pShort(v.victimId)}
-                        {(v.heo?.do ?? 0) > 0 && (
-                          <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] text-white">
-                            {v.heo?.do} đỏ
-                          </span>
-                        )}
-                        {(v.heo?.den ?? 0) > 0 && (
-                          <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[9px] text-neutral-900">
-                            {v.heo?.den} đen
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                  {state.nhot.dennerId &&
-                    (state.nhot.denForIds?.length ?? 0) > 0 && (
-                      <p className="text-[11px] font-semibold text-white/60">
-                        Đền bài: {pShort(state.nhot.dennerId)} đền cho{" "}
-                        {state.nhot.denForIds
-                          .map((id) => pShort(id))
-                          .join(", ")}
-                      </p>
-                    )}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      type="button"
-                      onClick={openNhotDialog}
-                      className="h-9 rounded-xl border-white/20 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
-                    >
-                      Sửa nhốt
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      type="button"
-                      onClick={removeNhot}
-                      className="h-9 rounded-xl border-red-400/30 bg-red-500/10 font-bold text-red-300 hover:bg-red-500/20 hover:text-red-200"
-                    >
-                      Bỏ nhốt
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                !state.legacyOffsets && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    type="button"
-                    onClick={openNhotDialog}
-                    className="h-9 w-full gap-1 rounded-xl border-amber-300/30 bg-amber-400/10 font-bold text-amber-300 hover:bg-amber-400/20 hover:text-amber-200"
-                  >
-                    <Plus className="size-3.5" />
-                    Thêm nhốt bài
-                  </Button>
-                )
-              )}
-            </section>
           </div>
 
           {/* ── Footer: diff + nút Lưu/Huỷ ── */}
@@ -1165,77 +1067,6 @@ export function EditLastRoundDialog({
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Dialog con: nhốt bài */}
-      <NhotBaiDialog
-        open={nhotDialogOpen}
-        onOpenChange={setNhotDialogOpen}
-        players={players}
-        nhotForm={nhotForm}
-        setNhotForm={setNhotForm}
-        nhotFormVictimIds={nhotForm.victims.map((v) => v.victimId)}
-        showDenBai={nhotShowDenBai}
-        setShowDenBai={setNhotShowDenBai}
-        dennerId={nhotDennerId}
-        setDennerId={setNhotDennerId}
-        denForIds={nhotDenForIds}
-        setDenForIds={setNhotDenForIds}
-        dennerCandidates={nhotDennerCandidates}
-        denForCandidates={nhotDenForCandidates}
-        toggleNhotVictim={(pid) =>
-          setNhotForm((prev) => {
-            const exists = prev.victims.find((v) => v.victimId === pid);
-            return {
-              ...prev,
-              victims: exists
-                ? prev.victims.filter((v) => v.victimId !== pid)
-                : [...prev.victims, { victimId: pid, heo: { do: 0, den: 0 } }],
-            };
-          })
-        }
-        updateVictimHeo={(victimId, type, delta) =>
-          setNhotForm((prev) => ({
-            ...prev,
-            victims: prev.victims.map((v) =>
-              v.victimId === victimId
-                ? {
-                    ...v,
-                    heo: {
-                      ...v.heo,
-                      [type]: Math.max(0, (v.heo?.[type] ?? 0) + delta),
-                    },
-                  }
-                : v,
-            ),
-          }))
-        }
-        addNhot={saveNhot}
-        removeNhot={() => {
-          setNhotForm({ nhotterId: "", victims: [] });
-          setNhotShowDenBai(false);
-          setNhotDennerId(null);
-          setNhotDenForIds([]);
-        }}
-        pShort={pShort}
-      />
-
-      {/* Dialog con: chặt heo */}
-      <ChatHeoDialog
-        open={chatHeoDialogOpen}
-        onOpenChange={setChatHeoDialogOpen}
-        players={players}
-        chatForm={chatForm}
-        setChatForm={setChatForm}
-        nhotVictimIds={nhotVictimIds}
-        addChatHeo={addChatHeo}
-        updateChatFormHeo={(type, delta) =>
-          setChatForm((f) => ({
-            ...f,
-            heo: { ...f.heo, [type]: Math.max(0, f.heo[type] + delta) },
-          }))
-        }
-        pShort={pShort}
-      />
 
       {/* Xác nhận khi huỷ lúc đã sửa */}
       <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
