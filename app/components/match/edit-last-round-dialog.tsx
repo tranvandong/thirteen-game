@@ -33,6 +33,7 @@ import {
   Scissors,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import type { Player } from "~/stores/useSessionStore";
@@ -402,7 +403,8 @@ export function EditLastRoundDialog({
     state.khapCount !== initialState.khapCount ||
     state.sanhWinnerId !== initialState.sanhWinnerId ||
     JSON.stringify(state.chatHeoList) !==
-      JSON.stringify(initialState.chatHeoList);
+      JSON.stringify(initialState.chatHeoList) ||
+    JSON.stringify(state.nhot) !== JSON.stringify(initialState.nhot);
 
   const nhotVictimIds = state.nhot?.victims.map((v) => v.victimId) ?? [];
   const nhotOthers = players
@@ -510,6 +512,34 @@ export function EditLastRoundDialog({
         },
       ],
     }));
+  };
+
+  /** Tăng/giảm số heo đỏ/đen của một nạn nhân bị nhốt. */
+  const updateNhotVictimHeo = (
+    victimId: string,
+    type: HeoType,
+    delta: number,
+  ) => {
+    setState((prev) => {
+      if (!prev.nhot) return prev;
+      return {
+        ...prev,
+        nhot: {
+          ...prev.nhot,
+          victims: prev.nhot.victims.map((v) =>
+            v.victimId === victimId
+              ? {
+                  ...v,
+                  heo: {
+                    ...v.heo,
+                    [type]: Math.max(0, (v.heo?.[type] ?? 0) + delta),
+                  },
+                }
+              : v,
+          ),
+        },
+      };
+    });
   };
 
   /** Đổi người chặt / người bị chặt của một lượt (kèm sync tên hiển thị). */
@@ -724,6 +754,8 @@ export function EditLastRoundDialog({
                   state.legacyFrozen &&
                   (nhotVictimIds.includes(pid) ||
                     pid === state.nhot?.nhotterId);
+                // Người bị nhốt không ra sảnh/khạp — chỉ sửa số heo của họ.
+                const isNhotVictim = nhotVictimIds.includes(pid);
 
                 const chipState = getChipMeta(pid, {
                   nhot: state.nhot,
@@ -813,8 +845,64 @@ export function EditLastRoundDialog({
                         </div>
                       </div>
 
+                      {/* Người bị nhốt: chỉ hiện heo đỏ/đen để sửa số lượng */}
+                      {!frozen && isNhotVictim && (
+                        <div className="flex items-center gap-1.5">
+                          {(["do", "den"] as HeoType[]).map((t) => {
+                            const count =
+                              state.nhot?.victims.find(
+                                (v) => v.victimId === pid,
+                              )?.heo?.[t] ?? 0;
+                            return (
+                              <div
+                                key={t}
+                                className="flex flex-1 items-center justify-between gap-1 rounded-xl border border-white/10 bg-black/25 px-1.5 py-1"
+                              >
+                                <span
+                                  className={cn(
+                                    "rounded-full p-1",
+                                    t === "den"
+                                      ? "bg-neutral-200 text-neutral-900"
+                                      : "bg-red-500 text-white",
+                                    count > 0 ? "" : "opacity-50",
+                                  )}
+                                >
+                                  <PiggyBank className="size-3.5" />
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    aria-label={`Bớt heo ${t === "do" ? "đỏ" : "đen"} của ${pShort(pid)}`}
+                                    onClick={() =>
+                                      updateNhotVictimHeo(pid, t, -1)
+                                    }
+                                    disabled={count <= 0}
+                                    className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20 disabled:opacity-30"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="w-4 text-center text-sm font-black tabular-nums text-white">
+                                    {count}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Thêm heo ${t === "do" ? "đỏ" : "đen"} của ${pShort(pid)}`}
+                                    onClick={() =>
+                                      updateNhotVictimHeo(pid, t, 1)
+                                    }
+                                    className="flex size-6 items-center justify-center rounded-lg bg-white/10 font-black text-white hover:bg-white/20"
+                                  >
+                                    +
+                                  </button>
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       {/* Khạp / Sảnh */}
-                      {!frozen && (
+                      {!frozen && !isNhotVictim && (
                         <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
@@ -1201,6 +1289,7 @@ function getChipMeta(
       cls: "bg-red-500/20 text-red-300",
       border: "border-red-400/40",
       bg: "bg-red-500/[0.06]",
+      icon: <X className="size-3" />,
     };
   }
   if (nhot.dennerId === pid && (nhot.denForIds?.length ?? 0) > 0) {
