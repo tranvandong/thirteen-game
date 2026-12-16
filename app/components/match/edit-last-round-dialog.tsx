@@ -33,8 +33,6 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import {
-  ChevronDown,
-  ChevronUp,
   Flame,
   GripVertical,
   Loader2,
@@ -435,18 +433,6 @@ export function EditLastRoundDialog({
     return set;
   }, [state.nhot]);
 
-  const moveRank = (index: number, dir: -1 | 1) => {
-    if (lockedRanks.has(index)) return;
-    const target = index + dir;
-    if (target < 0 || target >= state.ranking.length) return;
-    if (lockedRanks.has(target)) return;
-    setState((prev) => {
-      const next = [...prev.ranking];
-      [next[index], next[target]] = [next[target], next[index]];
-      return { ...prev, ranking: next };
-    });
-  };
-
   // ── Kéo thả card đổi thứ hạng (kéo từ tay nắm GripVertical) ──
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -701,7 +687,18 @@ export function EditLastRoundDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={tryClose}>
-        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
+        <DialogContent
+          className="flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md"
+          // Khi dialog xác nhận "bỏ thay đổi" đang mở, mọi thao tác chạm/phím
+          // ngoài đó (bao gồm chọn "Tiếp tục sửa") không được phép đóng
+          // dialog sửa — nếu không dialog sửa sẽ đóng chồng với confirm.
+          onInteractOutside={(e) => {
+            if (confirmClose) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (confirmClose) e.preventDefault();
+          }}
+        >
           <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-4 py-4 pr-12 text-left">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
               <Pencil className="size-5" />
@@ -880,8 +877,8 @@ export function EditLastRoundDialog({
                       )}
                     </div>
 
-                    {/* ── Cột 2: điểm ván này + nút đổi thứ hạng (dọc) ── */}
-                    <div className="flex shrink-0 flex-col items-center justify-between gap-1.5">
+                    {/* ── Cột 2: điểm ván này ── */}
+                    <div className="flex shrink-0 items-center">
                       <span
                         className={cn(
                           "text-xl font-black tabular-nums leading-none",
@@ -894,29 +891,6 @@ export function EditLastRoundDialog({
                       >
                         {fmtScore(score)}
                       </span>
-                      <div className="flex flex-col gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Đưa ${pShort(pid)} lên trên`}
-                          disabled={lockedRanks.has(index) || index === 0}
-                          onClick={() => moveRank(index, -1)}
-                          className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
-                        >
-                          <ChevronUp className="size-4" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Đưa ${pShort(pid)} xuống dưới`}
-                          disabled={
-                            lockedRanks.has(index) ||
-                            index === state.ranking.length - 1
-                          }
-                          onClick={() => moveRank(index, 1)}
-                          className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
-                        >
-                          <ChevronDown className="size-4" />
-                        </button>
-                      </div>
                     </div>
                   </div>
                     )}
