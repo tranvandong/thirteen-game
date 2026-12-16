@@ -1,6 +1,26 @@
 import type { Player } from "~/stores/useSessionStore";
 import type { ChatHeo, GameConfigs, NhotBai } from "~/types/match.type";
 
+/**
+ * Mức phạt mỗi nạn nhân khi có đền bài = 2 × |điểm hạng cuối| + điểm heo
+ * của nạn nhân đó. Dùng chung giữa luồng ghi ván mới và dialog sửa ván.
+ */
+export function computeDenBaiLosses(
+  victimHeo: Record<string, { do: number; den: number }>,
+  gameConfig: GameConfigs,
+  playerCount: number,
+): Record<string, number> {
+  const ecPts = Math.abs(gameConfig.rankPoints[playerCount - 1]) * 2;
+  const heoPts = (heo: { do: number; den: number }) =>
+    heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
+  return Object.fromEntries(
+    Object.entries(victimHeo).map(([pid, heo]) => [
+      pid,
+      ecPts + heoPts(heo ?? { do: 0, den: 0 }),
+    ]),
+  );
+}
+
 // ── Score computation ─────────────────────────────────────
 export const computedScoresHelper = ({
   players,

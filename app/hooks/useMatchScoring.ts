@@ -24,9 +24,11 @@ import {
   onRoundFinished,
   onScoreUpdated,
   onRoundDeleted,
+  onRoundUpdated,
   offRoundFinished,
   offScoreUpdated,
   offRoundDeleted,
+  offRoundUpdated,
   publishRound,
   publishRoundDeleted,
   setSessionPaused,
@@ -542,14 +544,30 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       }
     };
 
+    // Ván gần nhất vừa được sửa: cập nhật badge ván trước theo điểm mới.
+    // Tổng điểm đã có event `score:updated` đi kèm, ở đây chỉ cần đồng bộ
+    // `lastRoundScoreMap` (badge biến động) — dialog sửa sẽ tự reload loader.
+    const handleRoundUpdated = (payload: {
+      roundId: string;
+      lastRoundScores: Array<{ playerId: string; score: number }>;
+    }) => {
+      setLastRoundScoreMap(
+        Object.fromEntries(
+          payload.lastRoundScores.map((r) => [r.playerId, r.score]),
+        ),
+      );
+    };
+
     onRoundFinished(handleRoundFinished);
     onScoreUpdated(handleScoreUpdated);
     onRoundDeleted(handleRoundDeleted);
+    onRoundUpdated(handleRoundUpdated);
 
     return () => {
       offRoundFinished(handleRoundFinished);
       offScoreUpdated(handleScoreUpdated);
       offRoundDeleted(handleRoundDeleted);
+      offRoundUpdated(handleRoundUpdated);
     };
   }, [session?.code]);
 
@@ -945,12 +963,23 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       nhotterId: activeNhot?.nhotterId ?? "",
     }));
 
+    // Snapshot chi tiết ván — lưu kèm để ván này có thể mở lại sửa chính xác.
+    const detail = {
+      ranking,
+      khapWinnerId: khapWinner,
+      khapCount: khapCount || (khapWinner ? 1 : 0),
+      sanhWinnerId: sanhWinner,
+      chatHeoList,
+      nhot: activeNhot,
+    };
+
     saveAttemptRef.current += 1;
     await fetcher.submit(
       {
         intent: "save-round",
         createdBy: currentParticipant.id,
         payload: JSON.stringify(results),
+        detail: JSON.stringify(detail),
       },
       { method: "post" },
     );

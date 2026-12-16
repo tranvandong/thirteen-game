@@ -13,6 +13,7 @@ import {
   Pause,
   Play,
   Plus,
+  Pencil,
 } from "lucide-react";
 import { eq, desc, and } from "drizzle-orm";
 import { redirect } from "react-router";
@@ -23,6 +24,7 @@ import {
   deleteRound,
   getRoundMeta,
   saveRound,
+  updateLastRound,
   type RoundResultInput,
 } from "~/lib/round.server";
 import { useMatchScoring } from "~/hooks/useMatchScoring";
@@ -44,6 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
+import { EditLastRoundDialog } from "~/components/match/edit-last-round-dialog";
 
 export async function loader({
   params,
@@ -76,24 +79,47 @@ export async function loader({
   ]);
 
   // Điểm ván gần nhất — badge biến động trên hàng tổng điểm
-  const lastRoundScores =
-    roundMeta.currentRoundNo > 1
-      ? await db
-          .select({
-            playerId: roundResults.playerId,
-            score: roundResults.score,
-          })
-          .from(roundResults)
-          .innerJoin(rounds, eq(roundResults.roundId, rounds.id))
-          .where(
-            and(
-              eq(rounds.sessionId, session.id),
-              eq(rounds.roundNo, roundMeta.currentRoundNo - 1),
-            ),
-          )
-      : [];
+  let lastRound: MatchLoaderData["lastRound"] = null;
+  if (roundMeta.currentRoundNo > 1) {
+    const [lr] = await db
+      .select()
+      .from(rounds)
+      .where(
+        and(
+          eq(rounds.sessionId, session.id),
+          eq(rounds.roundNo, roundMeta.currentRoundNo - 1),
+        ),
+      )
+      .limit(1);
+    if (lr) {
+      const lrResults = await db
+        .select()
+        .from(roundResults)
+        .where(eq(roundResults.roundId, lr.id));
+      lastRound = {
+        id: lr.id,
+        roundNo: lr.roundNo,
+        accumulatedKhap: lr.accumulatedKhap,
+        accumulatedSanh: lr.accumulatedSanh,
+        hadKhap: lr.hadKhap,
+        hadSanh: lr.hadSanh,
+        hadNhot: lr.hadNhot,
+        results: lrResults.map((r) => ({
+          playerId: r.playerId,
+          rank: r.rank,
+          score: r.score,
+          khapNo: r.khapno,
+          sanhNo: r.sanhno,
+          blackPigNo: r.blackPigNo,
+          redPigNo: r.redPigNo,
+        })),
+        detail: (lr.detail as MatchLoaderData["lastRound"] extends { detail: infer D } ? D : never) ?? null,
+      };
+    }
+  }
+  const lastRoundScores = (lastRound?.results ?? []).map((r) => ({ playerId: r.playerId, score: r.score }));
 
-  return { roundMeta, playerTotals, lastRoundScores };
+  return { roundMeta, playerTotals, lastRoundScores, lastRound };
 }
 
 const isRedirectResponse = (error: unknown) =>
@@ -142,6 +168,28 @@ export async function action({ request, params }: Route.ActionArgs) {
       };
     }
 
+    if (intent === "edit-round") {
+      const roundId = formData.get("roundId") as string;
+      const payloadRaw = formData.get("payload") as string;
+      const detailRaw = formData.get("detail") as string | null;
+      if (!roundId || !payloadRaw) return { error: "Thiếu dữ liệu ván đấu", sessionCode };
+      let results: RoundResultInput[];
+      let detail: never = null as never;
+      try {
+        results = JSON.parse(payloadRaw) as RoundResultInput[];
+        detail = detailRaw ? (JSON.parse(detailRaw) as never) : (null as never);
+      } catch {
+        return { error: "Dữ liệu ván đấu không hợp lệ", sessionCode };
+      }
+      try {
+        const updated = await updateLastRound(sessionCode, roundId, results, detail);
+        return { success: true, intent: "edit-round", roundId, roundNo: updated.roundNo, totals: updated.totals, sessionCode };
+      } catch (e) {
+        const msg = e instanceof Response ? "Chỉ sửa được ván gần nhất" : "Không thể sửa ván đấu";
+        return { error: msg, sessionCode };
+      }
+    }
+
     if (intent === "delete-round") {
       const roundId = formData.get("roundId") as string;
       if (!roundId) {
@@ -157,6 +205,9 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     const createdBy = formData.get("createdBy") as string;
     const payloadRaw = formData.get("payload") as string;
+    const detailRaw = formData.get("detail") as string | null;
+    let detail: never = null as never;
+    try { detail = detailRaw ? (JSON.parse(detailRaw) as never) : (null as never); } catch { detail = null as never; }
 
     if (!createdBy || !payloadRaw) {
       return { error: "Thieu du lieu van dau", sessionCode };
@@ -169,7 +220,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       return { error: "Du lieu van dau khong hop le", sessionCode };
     }
 
-    const saved = await saveRound(sessionCode, createdBy, results);
+    const saved = await saveRound(sessionCode, createdBy, results, detail);
     return {
       success: true,
       roundNo: saved.roundNo,
@@ -191,6 +242,9 @@ export async function action({ request, params }: Route.ActionArgs) {
     }
     if (intent === "delete-round") {
       return { error: "Không thể xóa ván đấu", sessionCode };
+    }
+    if (intent === "edit-round") {
+      return { error: "Không thể sửa ván đấu", sessionCode };
     }
     return { error: "Yeu cau khong hop le", sessionCode };
   }
@@ -239,6 +293,7 @@ export default function MatchPage() {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("draggableActionBubble") === "true";
   });
+  const [editRoundOpen, setEditRoundOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -314,21 +369,34 @@ export default function MatchPage() {
                       </Button>
                     )}
                     {m.currentRoundId !== undefined && m.currentRoundNo > 1 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={m.isDeletingRound || m.isPaused}
-                        onClick={() => m.setConfirmDeleteOpen(true)}
-                        title="Xóa ván trước"
-                        aria-label="Xóa ván trước"
-                        className="relative z-10 size-9 border-red-400/40 bg-red-500/15 p-0 text-red-300 shadow-none hover:bg-red-500/25 hover:text-red-200 sm:size-10"
-                      >
-                        {m.isDeletingRound ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Trash className="size-4" />
-                        )}
-                      </Button>
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={m.isDeletingRound || m.isPaused}
+                          onClick={() => setEditRoundOpen(true)}
+                          title="Sửa ván trước"
+                          aria-label="Sửa ván trước"
+                          className="relative z-10 size-9 border-amber-300/40 bg-amber-400/15 p-0 text-amber-300 shadow-none hover:bg-amber-400/25 hover:text-amber-200 sm:size-10"
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={m.isDeletingRound || m.isPaused}
+                          onClick={() => m.setConfirmDeleteOpen(true)}
+                          title="Xóa ván trước"
+                          aria-label="Xóa ván trước"
+                          className="relative z-10 size-9 border-red-400/40 bg-red-500/15 p-0 text-red-300 shadow-none hover:bg-red-500/25 hover:text-red-200 sm:size-10"
+                        >
+                          {m.isDeletingRound ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Trash className="size-4" />
+                          )}
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="outline"
@@ -649,6 +717,20 @@ export default function MatchPage() {
         removeNhot={m.removeNhot}
         pShort={m.pShort}
       />
+      {loaderData.lastRound && (
+        <EditLastRoundDialog
+          open={editRoundOpen}
+          onOpenChange={setEditRoundOpen}
+          sessionCode={sessionCode!}
+          players={players}
+          lastRound={loaderData.lastRound}
+          gameConfig={m.gameConfig}
+          isPaused={m.isPaused}
+          onSaved={() => {
+            setEditRoundOpen(false);
+          }}
+        />
+      )}
       {m.isDeletingRound && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/40 px-6 py-5 shadow-2xl backdrop-blur">

@@ -263,6 +263,18 @@ export async function broadcastRoundDeleted(
   io.to(room).emit("score:updated", { sessionCode, totals });
 }
 
+export async function broadcastRoundUpdated(sessionCode: string, roundId: string) {
+  const io = getIOSafe();
+  if (!io) return;
+  const sessionDbId = await resolveSessionDbId(sessionCode);
+  if (!sessionDbId) return;
+  const totals = await readTotals(sessionDbId);
+  const rows = await db.select({ playerId: roundResults.playerId, score: roundResults.score }).from(roundResults).where(eq(roundResults.roundId, roundId));
+  const room = sessionRoom(sessionCode);
+  io.to(room).emit("round:updated", { sessionCode, roundId, totals, lastRoundScores: rows });
+  io.to(room).emit("score:updated", { sessionCode, totals });
+}
+
 // ── Init ──────────────────────────────────────────────────────
 
 export function initSocketServer(httpServer: HttpServer) {
@@ -463,6 +475,17 @@ export function initSocketServer(httpServer: HttpServer) {
           await broadcastRoundDeleted(sessionCode, roundId);
         } catch (err) {
           console.error("broadcastRoundDeleted failed:", err);
+        }
+      },
+    );
+
+    socket.on(
+      "round:update",
+      async ({ sessionCode, roundId }: { sessionCode: string; roundId: string }) => {
+        try {
+          await broadcastRoundUpdated(sessionCode, roundId);
+        } catch (err) {
+          console.error("broadcastRoundUpdated failed:", err);
         }
       },
     );

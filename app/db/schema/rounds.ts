@@ -1,6 +1,7 @@
 import {
   boolean,
   integer,
+  jsonb,
   pgTable,
   timestamp,
   uuid,
@@ -34,6 +35,13 @@ export const rounds = pgTable("rounds", {
   hadSanh: boolean("had_sanh").notNull().default(false),
 
   hadNhot: boolean("had_nhot").notNull().default(false),
+
+  /**
+   * Snapshot chi tiết của ván (ranking gốc, người thắng khạp/sảnh,
+   * danh sách chặt heo, nhốt/đền bài) để mở lại sửa ván chính xác.
+   * NULL với ván lưu trước tính năng sửa ván (legacy).
+   */
+  detail: jsonb("detail"),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
