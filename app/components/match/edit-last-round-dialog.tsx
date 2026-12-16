@@ -757,6 +757,37 @@ export function EditLastRoundDialog({
                 // Người bị nhốt không ra sảnh/khạp — chỉ sửa số heo của họ.
                 const isNhotVictim = nhotVictimIds.includes(pid);
 
+                // Badge đầu card: khi có nhốt, người nhốt/bị nhốt không tính
+                // thứ hạng (hiện icon khóa/x); số thứ hạng chỉ tính cho các
+                // vị trí còn lại (người ngoài), đánh số liên tục 1..k.
+                const nhotterId = state.nhot?.nhotterId;
+                const othersOrder = state.nhot
+                  ? state.ranking.filter(
+                      (id) => id !== nhotterId && !nhotVictimIds.includes(id),
+                    )
+                  : [];
+                let badgeContent: React.ReactNode;
+                let badgeBg: string;
+                let badgeTitle: string;
+                if (nhotterId && pid === nhotterId) {
+                  badgeContent = <Lock className="size-4" />;
+                  badgeBg = "bg-amber-500";
+                  badgeTitle = "Người nhốt (không tính hạng)";
+                } else if (isNhotVictim) {
+                  badgeContent = <X className="size-4" />;
+                  badgeBg = "bg-red-500";
+                  badgeTitle = "Bị nhốt (không tính hạng)";
+                } else if (state.nhot) {
+                  const pos = othersOrder.indexOf(pid) + 1;
+                  badgeContent = pos;
+                  badgeBg = RANK_BADGE_BG[pos - 1] ?? RANK_BADGE_BG[3];
+                  badgeTitle = `Thứ hạng ${pos}`;
+                } else {
+                  badgeContent = index + 1;
+                  badgeBg = RANK_BADGE_BG[index];
+                  badgeTitle = `Thứ hạng ${index + 1}`;
+                }
+
                 const chipState = getChipMeta(pid, {
                   nhot: state.nhot,
                   nhotOthers,
@@ -800,11 +831,11 @@ export function EditLastRoundDialog({
                         <span
                           className={cn(
                             "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-black leading-none text-white shadow-lg shadow-black/30",
-                            RANK_BADGE_BG[index],
+                            badgeBg,
                           )}
-                          title={`Thứ hạng ${index + 1}`}
+                          title={badgeTitle}
                         >
-                          {index + 1}
+                          {badgeContent}
                         </span>
                         <p className="min-w-0 truncate text-sm font-black uppercase tracking-wider text-white">
                           {pShort(pid)}
