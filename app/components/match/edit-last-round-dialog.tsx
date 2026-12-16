@@ -1175,15 +1175,9 @@ export function EditLastRoundDialog({
         setNhotForm={setNhotForm}
         nhotFormVictimIds={nhotForm.victims.map((v) => v.victimId)}
         showDenBai={nhotShowDenBai}
-        setShowDenBai={(v) => {
-          setNhotShowDenBai(v);
-          setDenBaiDirty(true);
-        }}
+        setShowDenBai={setNhotShowDenBai}
         dennerId={nhotDennerId}
-        setDennerId={(id) => {
-          setNhotDennerId(id);
-          setDenBaiDirty(true);
-        }}
+        setDennerId={setNhotDennerId}
         denForIds={nhotDenForIds}
         setDenForIds={setNhotDenForIds}
         dennerCandidates={nhotDennerCandidates}
@@ -1221,7 +1215,6 @@ export function EditLastRoundDialog({
           setNhotShowDenBai(false);
           setNhotDennerId(null);
           setNhotDenForIds([]);
-          setDenBaiDirty(true);
         }}
         pShort={pShort}
       />
