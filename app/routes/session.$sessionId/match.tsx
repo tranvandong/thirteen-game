@@ -7,7 +7,6 @@ import {
   Flame,
   X,
   Trash,
-  Pencil,
   Spade,
   ArrowUpIcon,
   Loader2,
@@ -24,15 +23,11 @@ import {
   deleteRound,
   getRoundMeta,
   saveRound,
-  updateLastRound,
   type RoundResultInput,
 } from "~/lib/round.server";
 import { useMatchScoring } from "~/hooks/useMatchScoring";
 import { CircularTable3 } from "~/components/circular-table3";
-import type {
-  MatchLoaderData,
-  RoundDetailSnapshot,
-} from "~/types/match.type";
+import type { MatchLoaderData } from "~/types/match.type";
 import { heatBackground, PROGRESS_COLORS } from "~/helpers/match.helper";
 import { ChatHeoDialog } from "~/components/match/chatheo-dialog";
 import { NhotBaiDialog } from "~/components/match/nhotbai-dialog";
@@ -80,61 +75,25 @@ export async function loader({
     getRoundMeta(session.id),
   ]);
 
-  // Dữ liệu ván gần nhất — badge biến động trên hàng tổng điểm + dialog sửa ván
-  let lastRound: MatchLoaderData["lastRound"] = null;
-  let lastRoundScores: Array<{ playerId: string; score: number }> = [];
+  // Điểm ván gần nhất — badge biến động trên hàng tổng điểm
+  const lastRoundScores =
+    roundMeta.currentRoundNo > 1
+      ? await db
+          .select({
+            playerId: roundResults.playerId,
+            score: roundResults.score,
+          })
+          .from(roundResults)
+          .innerJoin(rounds, eq(roundResults.roundId, rounds.id))
+          .where(
+            and(
+              eq(rounds.sessionId, session.id),
+              eq(rounds.roundNo, roundMeta.currentRoundNo - 1),
+            ),
+          )
+      : [];
 
-  if (roundMeta.currentRoundNo > 1) {
-    const lastRoundNo = roundMeta.currentRoundNo - 1;
-    const [lastRoundRow] = await db
-      .select()
-      .from(rounds)
-      .where(
-        and(
-          eq(rounds.sessionId, session.id),
-          eq(rounds.roundNo, lastRoundNo),
-        ),
-      )
-      .limit(1);
-
-    if (lastRoundRow) {
-      const results = await db
-        .select({
-          playerId: roundResults.playerId,
-          rank: roundResults.rank,
-          score: roundResults.score,
-          khapno: roundResults.khapno,
-          sanhno: roundResults.sanhno,
-          blackPigNo: roundResults.blackPigNo,
-          redPigNo: roundResults.redPigNo,
-        })
-        .from(roundResults)
-        .where(eq(roundResults.roundId, lastRoundRow.id));
-
-      lastRoundScores = results.map((r) => ({
-        playerId: r.playerId,
-        score: r.score,
-      }));
-
-      lastRound = {
-        id: lastRoundRow.id,
-        roundNo: lastRoundRow.roundNo,
-        accumulatedKhap: lastRoundRow.accumulatedKhap,
-        accumulatedSanh: lastRoundRow.accumulatedSanh,
-        hadKhap: lastRoundRow.hadKhap,
-        hadSanh: lastRoundRow.hadSanh,
-        hadNhot: lastRoundRow.hadNhot,
-        results,
-        // Cột detail có thể chưa được push ở DB cũ → select() cả row sẽ lỗi;
-        // đọc phòng thủ để loader không gãy khi schema chưa đồng bộ.
-        detail:
-          (lastRoundRow as { detail?: RoundDetailSnapshot | null }).detail ??
-          null,
-      };
-    }
-  }
-
-  return { roundMeta, playerTotals, lastRoundScores, lastRound };
+  return { roundMeta, playerTotals, lastRoundScores };
 }
 
 const isRedirectResponse = (error: unknown) =>
@@ -178,7 +137,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (paused) {
       return {
-        error: "Phiên đang tạm dừng, không thể lưu, sửa hoặc xoá ván đấu",
+        error: "Phiên đang tạm dừng, không thể lưu hoặc xoá ván đấu",
         sessionCode,
       };
     }

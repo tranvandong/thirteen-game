@@ -35,7 +35,6 @@ import {
 } from "~/lib/socket.client";
 import {
   buildPigCounts,
-  computeDenBaiLosses,
   computedScoresHelper,
   playTTS,
   reRanking,
@@ -584,11 +583,6 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     [nhotForm.victims],
   );
 
-  // ── Sửa ván gần nhất (dialog) ─────────────────────────────
-  const [editRoundOpen, setEditRoundOpen] = useState(false);
-  const lastRound: MatchLoaderData["lastRound"] =
-    matchLoaderFetcher.data?.lastRound ?? loaderData.lastRound ?? null;
-
   const dennerCandidates = useMemo(
     () =>
       players
@@ -635,10 +629,20 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     showDenBai,
   ]);
 
-  const denBaiLosses = useMemo(
-    () => computeDenBaiLosses(activeNhot, gameConfig, players.length),
-    [activeNhot, gameConfig, players.length],
-  );
+  const denBaiLosses = useMemo(() => {
+    if (!activeNhot || !activeNhot.dennerId) return {};
+
+    const ecPts = Math.abs(gameConfig.rankPoints[players.length - 1]) * 2;
+    const heoPts = (heo: { do: number; den: number }) =>
+      heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
+
+    return Object.fromEntries(
+      activeNhot.victims.map((v) => {
+        const loss = ecPts + heoPts(v.heo ?? { do: 0, den: 0 });
+        return [v.victimId, loss];
+      }),
+    );
+  }, [activeNhot, gameConfig, players.length]);
 
   const selectableIds = useMemo(() => {
     if (!activeNhot) return players.map((p) => p.id);
@@ -947,15 +951,6 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
         intent: "save-round",
         createdBy: currentParticipant.id,
         payload: JSON.stringify(results),
-        // Snapshot chi tiết để sửa ván này sau khi lưu (xem dialog sửa ván)
-        detail: JSON.stringify({
-          ranking: [...ranking],
-          khapWinnerId: khapWinner,
-          khapCount,
-          sanhWinnerId: sanhWinner,
-          chatHeoList,
-          nhot: activeNhot,
-        }),
       },
       { method: "post" },
     );
@@ -1087,10 +1082,6 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     isPaused,
     isOwner,
     togglePause,
-    // sửa ván gần nhất
-    lastRound,
-    editRoundOpen,
-    setEditRoundOpen,
     deleteRound: (roundId: string) => {
       deletedRoundIdRef.current = roundId;
       deleteAttemptRef.current += 1;

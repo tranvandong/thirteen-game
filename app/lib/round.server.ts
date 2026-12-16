@@ -6,7 +6,6 @@ import { rounds } from "~/db/schema/rounds";
 import { roundResults } from "~/db/schema/round-results";
 import { sessionTotals } from "~/db/schema/session-totals";
 import { sessions } from "~/db/schema/sessions";
-import type { RoundDetailSnapshot } from "~/types/match.type";
 
 export interface KhapSanhLimits {
   khapLimit: number;
@@ -121,7 +120,6 @@ export async function saveRound(
   sessionCode: string,
   createdBy: string,
   results: RoundResultInput[],
-  detail?: RoundDetailSnapshot | null,
 ): Promise<SaveRoundResult> {
   const [session] = await db
     .select()
@@ -177,28 +175,19 @@ export async function saveRound(
       .from(rounds)
       .where(eq(rounds.sessionId, session.id));
 
-    const roundValues = {
-      sessionId: session.id,
-      roundNo: nextRoundNo,
-      createdBy,
-      accumulatedKhap: accumulated.khap,
-      accumulatedSanh: accumulated.sanh,
-      hadKhap,
-      hadSanh,
-      hadNhot,
-    };
-
-    let round: typeof rounds.$inferSelect;
-    try {
-      // DB đã push cột detail → lưu snapshot để sửa ván sau này
-      [round] = await tx
-        .insert(rounds)
-        .values({ ...roundValues, detail: detail ?? null })
-        .returning();
-    } catch {
-      // DB chưa push cột detail (schema cũ) → lưu như trước, không gãy tính năng
-      [round] = await tx.insert(rounds).values(roundValues).returning();
-    }
+    const [round] = await tx
+      .insert(rounds)
+      .values({
+        sessionId: session.id,
+        roundNo: nextRoundNo,
+        createdBy,
+        accumulatedKhap: accumulated.khap,
+        accumulatedSanh: accumulated.sanh,
+        hadKhap,
+        hadSanh,
+        hadNhot,
+      })
+      .returning();
 
     await tx.insert(roundResults).values(
       results.map((r) => ({
@@ -265,139 +254,6 @@ export async function saveRound(
   });
 
   return saved;
-}
-
-/**
- * Sửa ván gần nhất: cập nhật round_results + cờ had* + snapshot, và điều
- * chỉnh sessionTotals theo delta (mới − cũ) trong cùng 1 transaction.
- * Từ chối nếu ván không còn là ván gần nhất của session.
- */
-export async function updateLastRound(
-  sessionCode: string,
-  roundId: string,
-  results: RoundResultInput[],
-  detail: RoundDetailSnapshot | null,
-): Promise<{
-  roundNo: number;
-  totals: Array<{ playerId: string; totalScore: number }>;
-}> {
-  const [session] = await db
-    .select()
-    .from(sessions)
-    .where(eq(sessions.code, sessionCode))
-    .limit(1);
-
-  if (!session) {
-    throw new Response("Session not found", { status: 404 });
-  }
-
-  if (results.length === 0) {
-    throw new Response("Round results required", { status: 400 });
-  }
-
-  const hadKhap = results.some((r) => r.khapno > 0);
-  const hadSanh = results.some((r) => r.sanhno > 0);
-  const hadNhot = results.some((r) => r.nhotterId !== "");
-
-  return db.transaction(async (tx) => {
-    const [round] = await tx
-      .select()
-      .from(rounds)
-      .where(and(eq(rounds.id, roundId), eq(rounds.sessionId, session.id)))
-      .limit(1);
-
-    if (!round) {
-      throw new Response("Round not found in this session", { status: 404 });
-    }
-
-    // Chỉ cho sửa ván gần nhất (tránh lệch chuỗi điểm của các ván sau)
-    const [latest] = await tx
-      .select({ roundNo: rounds.roundNo })
-      .from(rounds)
-      .where(eq(rounds.sessionId, session.id))
-      .orderBy(desc(rounds.roundNo))
-      .limit(1);
-
-    if (!latest || latest.roundNo !== round.roundNo) {
-      throw new Response("Chỉ sửa được ván gần nhất", { status: 400 });
-    }
-
-    const oldResults = await tx
-      .select()
-      .from(roundResults)
-      .where(eq(roundResults.roundId, roundId));
-
-    for (const r of results) {
-      await tx
-        .update(roundResults)
-        .set({
-          rank: r.rank,
-          score: r.score,
-          khapno: r.khapno,
-          sanhno: r.sanhno,
-          blackPigNo: r.blackPigNo,
-          redPigNo: r.redPigNo,
-        })
-        .where(
-          and(
-            eq(roundResults.roundId, roundId),
-            eq(roundResults.playerId, r.playerId),
-          ),
-        );
-    }
-
-    try {
-      await tx
-        .update(rounds)
-        .set({ hadKhap, hadSanh, hadNhot, detail })
-        .where(eq(rounds.id, roundId));
-    } catch {
-      // DB chưa có cột detail → vẫn cập nhật được cờ had*
-      await tx
-        .update(rounds)
-        .set({ hadKhap, hadSanh, hadNhot })
-        .where(eq(rounds.id, roundId));
-    }
-
-    const totals: Array<{ playerId: string; totalScore: number }> = [];
-
-    for (const r of results) {
-      const old = oldResults.find((x) => x.playerId === r.playerId);
-      const delta = r.score - (old?.score ?? 0);
-
-      const [existing] = await tx
-        .select()
-        .from(sessionTotals)
-        .where(
-          and(
-            eq(sessionTotals.sessionId, session.id),
-            eq(sessionTotals.playerId, r.playerId),
-          ),
-        )
-        .limit(1);
-
-      const newTotal = (existing?.totalScore ?? 0) + delta;
-
-      if (existing) {
-        await tx
-          .update(sessionTotals)
-          .set({ totalScore: newTotal, updatedAt: new Date() })
-          .where(eq(sessionTotals.id, existing.id));
-      } else {
-        await tx.insert(sessionTotals).values({
-          sessionId: session.id,
-          playerId: r.playerId,
-          totalScore: delta,
-        });
-        totals.push({ playerId: r.playerId, totalScore: delta });
-        continue;
-      }
-
-      totals.push({ playerId: r.playerId, totalScore: newTotal });
-    }
-
-    return { roundNo: round.roundNo, totals };
-  });
 }
 
 export async function deleteRound(
