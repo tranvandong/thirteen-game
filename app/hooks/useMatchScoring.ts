@@ -24,17 +24,21 @@ import {
   onRoundFinished,
   onScoreUpdated,
   onRoundDeleted,
+  onRoundUpdated,
   offRoundFinished,
   offScoreUpdated,
   offRoundDeleted,
+  offRoundUpdated,
   publishRound,
   publishRoundDeleted,
+  publishRoundUpdated,
   setSessionPaused,
   onSessionPaused,
   offSessionPaused,
 } from "~/lib/socket.client";
 import {
   buildPigCounts,
+  computeDenBaiLosses,
   computedScoresHelper,
   playTTS,
   reRanking,
@@ -67,7 +71,10 @@ export interface UseMatchScoringArgs {
   loaderData: MatchLoaderData;
 }
 
-export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs) {
+export function useMatchScoring(
+  { sessionCode, loaderData }: UseMatchScoringArgs,
+  opts?: { onLastRoundEdited?: () => void },
+) {
   const players = usePlayers();
   const config = useGameConfig();
   const currentParticipant = useCurrentParticipant();
@@ -529,6 +536,26 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
       setTotalsOverride(toTotalsMap(payload.totals));
     };
 
+    const handleRoundUpdated = (payload: {
+      roundId: string;
+      results: Array<{ playerId: string; score: number }>;
+    }) => {
+      // Cập nhật badge ván trước theo điểm mới (nếu là ván gần nhất)
+      const currentLastId =
+        (useSessionStore.getState() as any).lastRound?.roundId ??
+        payload.roundId;
+      if (payload.roundId === currentLastId) {
+        setLastRoundScoreMap(
+          Object.fromEntries(payload.results.map((r) => [r.playerId, r.score])),
+        );
+      }
+      // Dialog sửa (nếu đang mở ở trang) nhận tín hiệu để đóng
+      opts?.onLastRoundEdited?.();
+      if (sessionCode) {
+        matchLoaderFetcher.load(`/session/${sessionCode}/match`);
+      }
+    };
+
     const handleRoundDeleted = (payload: { roundId: string }) => {
       useSessionStore.getState().removeRound(payload.roundId);
       // Xoá override để lấy roundMeta mới nhất từ server (currentRoundNo giảm).
@@ -545,11 +572,13 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     onRoundFinished(handleRoundFinished);
     onScoreUpdated(handleScoreUpdated);
     onRoundDeleted(handleRoundDeleted);
+    onRoundUpdated(handleRoundUpdated);
 
     return () => {
       offRoundFinished(handleRoundFinished);
       offScoreUpdated(handleScoreUpdated);
       offRoundDeleted(handleRoundDeleted);
+      offRoundUpdated(handleRoundUpdated);
     };
   }, [session?.code]);
 
@@ -629,20 +658,10 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     showDenBai,
   ]);
 
-  const denBaiLosses = useMemo(() => {
-    if (!activeNhot || !activeNhot.dennerId) return {};
-
-    const ecPts = Math.abs(gameConfig.rankPoints[players.length - 1]) * 2;
-    const heoPts = (heo: { do: number; den: number }) =>
-      heo.den * gameConfig.heodenPoints + heo.do * gameConfig.heoDoPoints;
-
-    return Object.fromEntries(
-      activeNhot.victims.map((v) => {
-        const loss = ecPts + heoPts(v.heo ?? { do: 0, den: 0 });
-        return [v.victimId, loss];
-      }),
-    );
-  }, [activeNhot, gameConfig, players.length]);
+  const denBaiLosses = useMemo(
+    () => computeDenBaiLosses(activeNhot, gameConfig, players.length),
+    [activeNhot, gameConfig, players.length],
+  );
 
   const selectableIds = useMemo(() => {
     if (!activeNhot) return players.map((p) => p.id);
@@ -916,7 +935,8 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
   };
 
   const handleSave = async () => {
-    if (!currentParticipant || !rankingComplete || isSaving || isPaused) return;
+    if (!currentParticipant || !rankingComplete || isSaving || isPaused)
+      return;
 
     const pigCounts = buildPigCounts(
       players.map((p) => p.id),
@@ -951,6 +971,15 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
         intent: "save-round",
         createdBy: currentParticipant.id,
         payload: JSON.stringify(results),
+        // Snapshot chi tiết (ranking trước reRanking) để sửa ván gần nhất sau này.
+        detail: JSON.stringify({
+          ranking,
+          khapWinnerId: khapWinner,
+          khapCount,
+          sanhWinnerId: sanhWinner,
+          chatHeoList,
+          nhot: activeNhot,
+        }),
       },
       { method: "post" },
     );
@@ -1089,6 +1118,17 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
         { intent: "delete-round", roundId },
         { method: "post" },
       );
+    },
+    /** Báo realtime sau khi sửa ván thành công (dialog gọi sau khi lưu). */
+    publishRoundEdited: (roundId: string) => {
+      if (sessionCode) {
+        publishRoundUpdated(
+          sessionCode,
+          roundId,
+          currentParticipant?.id,
+        );
+        matchLoaderFetcher.load(`/session/${sessionCode}/match`);
+      }
     },
     // scoring state
     selectOrder,

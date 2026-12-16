@@ -13,6 +13,7 @@ import {
   Pause,
   Play,
   Plus,
+  Pencil,
 } from "lucide-react";
 import { eq, desc, and } from "drizzle-orm";
 import { redirect } from "react-router";
@@ -21,8 +22,10 @@ import { sessions } from "~/db/schema/sessions";
 import { players, sessionTotals, rounds, roundResults } from "~/db/schema";
 import {
   deleteRound,
+  getLastRound,
   getRoundMeta,
   saveRound,
+  updateLastRound,
   type RoundResultInput,
 } from "~/lib/round.server";
 import { useMatchScoring } from "~/hooks/useMatchScoring";
@@ -33,6 +36,7 @@ import { ChatHeoDialog } from "~/components/match/chatheo-dialog";
 import { NhotBaiDialog } from "~/components/match/nhotbai-dialog";
 import { NhotBaiResultCard } from "~/components/match/NhotBaiResultCard";
 import { ChatHeoListCard } from "~/components/match/ChatHeoListCard";
+import { EditLastRoundDialog } from "~/components/match/edit-last-round-dialog";
 import { DraggableActionBubble } from "~/components/match/draggable-action-bubble";
 import {
   AlertDialog,
@@ -93,7 +97,13 @@ export async function loader({
           )
       : [];
 
-  return { roundMeta, playerTotals, lastRoundScores };
+  // Ván gần nhất đầy đủ — phục vụ dialog sửa ván (chỉ khi đã có ván)
+  const lastRound =
+    roundMeta.currentRoundNo > 1
+      ? await getLastRound(session.id)
+      : null;
+
+  return { roundMeta, playerTotals, lastRoundScores, lastRound };
 }
 
 const isRedirectResponse = (error: unknown) =>
@@ -151,6 +161,33 @@ export async function action({ request, params }: Route.ActionArgs) {
       return { success: true, sessionCode };
     }
 
+    if (intent === "edit-round") {
+      const roundId = formData.get("roundId") as string;
+      const payloadRaw = formData.get("payload") as string;
+      const detailRaw = formData.get("detail") as string | null;
+
+      if (!roundId || !payloadRaw) {
+        return { error: "Thieu du lieu sua van", sessionCode };
+      }
+
+      let results: RoundResultInput[];
+      let detail: unknown = undefined;
+      try {
+        results = JSON.parse(payloadRaw) as RoundResultInput[];
+        if (detailRaw) detail = JSON.parse(detailRaw);
+      } catch {
+        return { error: "Du lieu sua van khong hop le", sessionCode };
+      }
+
+      const updated = await updateLastRound(
+        sessionCode,
+        roundId,
+        results,
+        detail,
+      );
+      return { success: true, totals: updated.totals, sessionCode };
+    }
+
     if (intent !== "save-round") {
       return { error: "Yeu cau khong hop le", sessionCode };
     }
@@ -169,7 +206,17 @@ export async function action({ request, params }: Route.ActionArgs) {
       return { error: "Du lieu van dau khong hop le", sessionCode };
     }
 
-    const saved = await saveRound(sessionCode, createdBy, results);
+    let detail: unknown = undefined;
+    const detailRaw = formData.get("detail") as string | null;
+    if (detailRaw) {
+      try {
+        detail = JSON.parse(detailRaw);
+      } catch {
+        detail = undefined;
+      }
+    }
+
+    const saved = await saveRound(sessionCode, createdBy, results, detail);
     return {
       success: true,
       roundNo: saved.roundNo,
@@ -183,6 +230,14 @@ export async function action({ request, params }: Route.ActionArgs) {
     }
 
     console.error(`match action failed (${intent ?? "unknown"})`, err);
+    if (intent === "edit-round") {
+      const message =
+        err instanceof Response ? await err.text().catch(() => "") : "";
+      return {
+        error: message || "Không thể sửa ván đấu",
+        sessionCode,
+      };
+    }
     if (intent === "save-round") {
       return {
         error: "Không thể lưu ván đấu. Vui lòng thử lại.",
@@ -231,7 +286,18 @@ function AccumValue({
 export default function MatchPage() {
   const { sessionId: sessionCode } = useParams();
   const loaderData = useLoaderData<MatchLoaderData>();
-  const m = useMatchScoring({ sessionCode: sessionCode!, loaderData });
+
+  const [editOpen, setEditOpen] = useState(false);
+  const m = useMatchScoring(
+    { sessionCode: sessionCode!, loaderData },
+    {
+      onLastRoundEdited: () => setEditOpen(false),
+    },
+  );
+
+  const totalsByPlayer = Object.fromEntries(
+    m.playerTotals.map((pt) => [pt.playerId, pt.totalScore ?? 0]),
+  );
 
   const players = m.players;
 
@@ -314,6 +380,18 @@ export default function MatchPage() {
                       </Button>
                     )}
                     {m.currentRoundId !== undefined && m.currentRoundNo > 1 && (
+                      <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={m.isPaused}
+                        onClick={() => setEditOpen(true)}
+                        title="Sửa ván trước"
+                        aria-label="Sửa ván trước"
+                        className="relative z-10 size-9 border-amber-300/40 bg-amber-400/15 p-0 text-amber-300 shadow-none hover:bg-amber-400/25 hover:text-amber-200 sm:size-10"
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
