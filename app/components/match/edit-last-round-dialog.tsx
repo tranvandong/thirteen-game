@@ -1,6 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -22,6 +36,7 @@ import {
   ChevronDown,
   ChevronUp,
   Flame,
+  GripVertical,
   Loader2,
   Lock,
   Pencil,
@@ -259,6 +274,48 @@ interface EditLastRoundDialogProps {
 
 // ── Component ───────────────────────────────────────────
 
+/**
+ * Bọc 1 card thứ hạng để kéo thả (dnd-kit). Kéo chỉ khởi động từ tay nắm
+ * (GripVertical) nên thao tác cuộn dialog trên cảm ứng không bị xung đột.
+ */
+function SortableRankCard({
+  id,
+  disabled,
+  children,
+}: {
+  id: string;
+  disabled: boolean;
+  children: (gripProps: {
+    listeners: Record<string, unknown> | undefined;
+    isDragging: boolean;
+  }) => React.ReactNode;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        position: "relative",
+        zIndex: isDragging ? 20 : undefined,
+        opacity: isDragging ? 0.85 : 1,
+      }}
+      {...attributes}
+    >
+      {children({ listeners: listeners as never, isDragging })}
+    </div>
+  );
+}
+
 export function EditLastRoundDialog({
   open,
   onOpenChange,
@@ -386,6 +443,27 @@ export function EditLastRoundDialog({
     setState((prev) => {
       const next = [...prev.ranking];
       [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, ranking: next };
+    });
+  };
+
+  // ── Kéo thả card đổi thứ hạng (kéo từ tay nắm GripVertical) ──
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = state.ranking.indexOf(String(active.id));
+    const newIndex = state.ranking.indexOf(String(over.id));
+    if (oldIndex < 0 || newIndex < 0) return;
+    // Không cho kéo vào/vị trí bị ràng buộc bởi luật nhốt.
+    if (lockedRanks.has(oldIndex) || lockedRanks.has(newIndex)) return;
+    setState((prev) => {
+      const next = [...prev.ranking];
+      const [moved] = next.splice(oldIndex, 1);
+      next.splice(newIndex, 0, moved);
       return { ...prev, ranking: next };
     });
   };
@@ -647,7 +725,16 @@ export function EditLastRoundDialog({
               </div>
             )}
 
-            {/* ── 4 card theo thứ hạng ── */}
+            {/* ── 4 card theo thứ hạng (kéo thả đổi hạng từ tay nắm) ── */}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={state.ranking}
+                strategy={verticalListSortingStrategy}
+              >
             <div className="flex flex-col gap-2">
               {state.ranking.map((pid, index) => {
                 const player = players.find((p) => p.id === pid);
@@ -668,14 +755,37 @@ export function EditLastRoundDialog({
                 });
 
                 return (
-                  <div
+                  <SortableRankCard
                     key={pid}
+                    id={pid}
+                    disabled={lockedRanks.has(index)}
+                  >
+                    {({ listeners, isDragging }) => (
+                  <div
                     className={cn(
-                      "flex items-stretch gap-2.5 rounded-3xl border bg-white/[0.05] p-3 transition-colors",
+                      "flex items-stretch gap-2 rounded-3xl border bg-white/[0.05] p-3 transition-colors",
                       chipState?.border ?? "border-white/10",
                       chipState?.bg ?? "",
+                      isDragging &&
+                        "border-amber-300/40 shadow-2xl shadow-black/50",
                     )}
                   >
+                    {/* Tay nắm kéo thả — chỉ khởi động kéo từ đây */}
+                    <button
+                      type="button"
+                      aria-label={`Kéo để đổi thứ hạng ${pShort(pid)}`}
+                      disabled={lockedRanks.has(index)}
+                      {...(listeners ?? {})}
+                      className={cn(
+                        "-ml-1.5 flex shrink-0 touch-none items-center transition",
+                        lockedRanks.has(index)
+                          ? "opacity-25"
+                          : "cursor-grab text-white/40 hover:text-white/80 active:cursor-grabbing",
+                      )}
+                    >
+                      <GripVertical className="size-4" />
+                    </button>
+
                     {/* ── Cột 1: số thứ tự + tên + thay đổi, rồi khạp/sảnh ── */}
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex items-center gap-2">
@@ -809,9 +919,13 @@ export function EditLastRoundDialog({
                       </div>
                     </div>
                   </div>
+                    )}
+                  </SortableRankCard>
                 );
               })}
             </div>
+              </SortableContext>
+            </DndContext>
 
             {/* ── Section Chặt heo ── */}
             <section className="mt-4 rounded-3xl border border-white/10 bg-black/25 p-4">
