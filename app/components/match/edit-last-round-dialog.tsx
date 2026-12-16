@@ -54,12 +54,12 @@ import { addToast } from "~/stores/useToastStore";
 
 // ── Helpers ─────────────────────────────────────────────
 
-const RANK_LABELS = ["Nhất", "Nhì", "Ba", "Tư"];
-const RANK_STYLES = [
-  "border-amber-300/50 bg-amber-400/20 text-amber-200",
-  "border-emerald-300/40 bg-emerald-400/15 text-emerald-200",
-  "border-slate-300/40 bg-slate-400/15 text-slate-200",
-  "border-red-400/40 bg-red-500/15 text-red-300",
+/** Màu badge số thứ tự — cùng bộ với thứ tự chọn trên CircularTable3. */
+const RANK_BADGE_BG = [
+  "bg-emerald-500",
+  "bg-cyan-500",
+  "bg-amber-500",
+  "bg-red-500",
 ];
 
 /**
@@ -671,56 +671,30 @@ export function EditLastRoundDialog({
                   <div
                     key={pid}
                     className={cn(
-                      "rounded-3xl border bg-white/[0.05] p-3 transition-colors",
+                      "flex items-stretch gap-2.5 rounded-3xl border bg-white/[0.05] p-3 transition-colors",
                       chipState?.border ?? "border-white/10",
                       chipState?.bg ?? "",
                     )}
                   >
-                    <div className="flex items-center gap-2.5">
-                      {/* Cột trái: hạng + nút đổi thứ tự */}
-                      <div className="flex shrink-0 flex-col items-center gap-1">
+                    {/* ── Cột 1: số thứ tự + tên + thay đổi, rồi khạp/sảnh ── */}
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <div className="flex items-center gap-2">
                         <span
                           className={cn(
-                            "inline-flex min-w-11 items-center justify-center rounded-full border px-2 py-1 text-[10px] font-black uppercase tracking-wider",
-                            RANK_STYLES[index],
+                            "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-black leading-none text-white shadow-lg shadow-black/30",
+                            RANK_BADGE_BG[index],
                           )}
+                          title={`Thứ hạng ${index + 1}`}
                         >
-                          {RANK_LABELS[index]}
+                          {index + 1}
                         </span>
-                        <div className="flex gap-0.5">
-                          <button
-                            type="button"
-                            aria-label={`Đưa ${pShort(pid)} lên trên`}
-                            disabled={lockedRanks.has(index) || index === 0}
-                            onClick={() => moveRank(index, -1)}
-                            className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
-                          >
-                            <ChevronUp className="size-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Đưa ${pShort(pid)} xuống dưới`}
-                            disabled={
-                              lockedRanks.has(index) ||
-                              index === state.ranking.length - 1
-                            }
-                            onClick={() => moveRank(index, 1)}
-                            className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
-                          >
-                            <ChevronDown className="size-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Giữa: tên + điểm */}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black uppercase tracking-wider text-white">
+                        <p className="min-w-0 truncate text-sm font-black uppercase tracking-wider text-white">
                           {pShort(pid)}
                         </p>
                         {chipState && (
                           <span
                             className={cn(
-                              "mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold",
+                              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold",
                               chipState.cls,
                             )}
                           >
@@ -728,38 +702,16 @@ export function EditLastRoundDialog({
                             {chipState.label}
                           </span>
                         )}
-                        <p className="mt-1 text-[11px] font-semibold text-white/50">
-                          {changed ? (
-                            <>
-                              Gốc {fmtScore(oldScore)} →{" "}
-                              <span className="font-black text-amber-300">
-                                {fmtScore(score)}
-                              </span>
-                            </>
-                          ) : (
-                            <>Điểm ván này</>
-                          )}
-                        </p>
+                        {changed && (
+                          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2 py-0.5 text-[10px] font-black tabular-nums text-amber-200">
+                            {fmtScore(oldScore)} → {fmtScore(score)}
+                          </span>
+                        )}
                       </div>
 
-                      {/* Điểm hiện tại */}
-                      <span
-                        className={cn(
-                          "shrink-0 text-2xl font-black tabular-nums",
-                          score > 0
-                            ? "text-emerald-300"
-                            : score < 0
-                              ? "text-red-300"
-                              : "text-white/50",
-                        )}
-                      >
-                        {fmtScore(score)}
-                      </span>
-                    </div>
-
-                    {/* Khạp / Sảnh */}
-                    {!frozen && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {/* Khạp / Sảnh */}
+                      {!frozen && (
+                        <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           aria-pressed={isKhapWinner}
@@ -814,8 +766,48 @@ export function EditLastRoundDialog({
                           <Sparkles className="size-4" />
                           Sảnh
                         </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* ── Cột 2: điểm ván này + nút đổi thứ hạng (dọc) ── */}
+                    <div className="flex shrink-0 flex-col items-center justify-between gap-1.5">
+                      <span
+                        className={cn(
+                          "text-xl font-black tabular-nums leading-none",
+                          score > 0
+                            ? "text-emerald-300"
+                            : score < 0
+                              ? "text-red-300"
+                              : "text-white/50",
+                        )}
+                      >
+                        {fmtScore(score)}
+                      </span>
+                      <div className="flex flex-col gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Đưa ${pShort(pid)} lên trên`}
+                          disabled={lockedRanks.has(index) || index === 0}
+                          onClick={() => moveRank(index, -1)}
+                          className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
+                        >
+                          <ChevronUp className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Đưa ${pShort(pid)} xuống dưới`}
+                          disabled={
+                            lockedRanks.has(index) ||
+                            index === state.ranking.length - 1
+                          }
+                          onClick={() => moveRank(index, 1)}
+                          className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 transition enabled:hover:bg-white/20 enabled:hover:text-white disabled:opacity-30"
+                        >
+                          <ChevronDown className="size-4" />
+                        </button>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
