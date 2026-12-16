@@ -677,7 +677,7 @@ export function EditLastRoundDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={tryClose}>
-        <DialogContent className="relative flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/15 bg-[var(--felt-to)] p-0 text-white ring-1 ring-inset ring-white/10 sm:max-w-md">
           <DialogHeader className="shrink-0 flex-row items-center gap-3 space-y-0 px-4 py-4 pr-12 text-left">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/25">
               <Pencil className="size-5" />
@@ -1128,10 +1128,11 @@ export function EditLastRoundDialog({
             )}
           </div>
           {/* Overlay xác nhận khi huỷ lúc đã sửa — render BÊN TRONG dialog
-              sửa để không xung đột lớp portal với dialog ngoài (trước đây
-              dùng AlertDialog lồng ngoài khiến chọn "Tiếp tục sửa" bị lỗi). */}
+              sửa (fixed phủ toàn màn hình, z cao hơn dialog) để không xung
+              đột lớp portal với dialog ngoài và không ghi đè position của
+              DialogContent (gây lệch vị trí dialog). */}
           {confirmClose && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[2rem] bg-black/60 p-4 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
               <div className="w-full max-w-xs rounded-3xl border border-white/15 bg-[var(--felt-to)] p-5 text-center ring-1 ring-inset ring-white/10">
                 <p className="text-sm font-black text-white">Bỏ thay đổi?</p>
                 <p className="mt-1.5 text-xs leading-5 text-white/65">
