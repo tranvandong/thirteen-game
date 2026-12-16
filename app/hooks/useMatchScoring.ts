@@ -136,10 +136,12 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
     }));
   }, [basePlayerTotals, totalsOverride]);
 
+  // Dữ liệu loader mới nhất (fetcher load sau save/delete/edit nếu có).
+  const matchLoaderData: MatchLoaderData =
+    matchLoaderFetcher.data ?? loaderData;
+
   const roundMeta =
-    roundMetaOverride ??
-    matchLoaderFetcher.data?.roundMeta ??
-    loaderData.roundMeta;
+    roundMetaOverride ?? matchLoaderData.roundMeta;
 
   const accumulated = roundMeta?.accumulated;
   const currentRoundNo = roundMeta?.currentRoundNo;
@@ -1118,6 +1120,12 @@ export function useMatchScoring({ sessionCode, loaderData }: UseMatchScoringArgs
         { intent: "delete-round", roundId },
         { method: "post" },
       );
+    },
+    /** Dữ liệu match mới nhất (fetcher nếu có, không thì loaderData gốc). */
+    matchLoaderData,
+    /** Reload loader match (VD: sau khi sửa ván để lấy lastRound mới). */
+    reloadMatchLoader: () => {
+      matchLoaderFetcher.load(`/session/${sessionCode}/match`);
     },
     // scoring state
     selectOrder,

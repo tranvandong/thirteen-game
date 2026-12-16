@@ -43,6 +43,7 @@ import type {
 import {
   computedScoresHelper,
   computeDenBaiLosses,
+  reRanking,
 } from "~/helpers/match.helper";
 import {
   onRoundDeleted,
@@ -77,13 +78,21 @@ interface EditState {
   sanhWinnerId: string | null;
   chatHeoList: ChatHeo[];
   nhot: NhotBai | null;
-  /** Ván cũ: điểm heo/nhốt đóng băng theo người. */
+  /**
+   * Ván cũ: hệ số điều chỉnh theo người = điểm đã lưu − điểm hạng gốc tính
+   * được. Cộng thêm vào điểm tính lại để luôn khớp tuyệt đối bản cũ khi
+   * người dùng chưa sửa gì.
+   */
   legacyOffsets: Record<string, number> | null;
   /** Ván cũ có nhốt (hadNhot) nhưng không dựng lại được chi tiết. */
   legacyFrozen: boolean;
 }
 
-function buildEditState(lastRound: LastRoundData): EditState {
+function buildEditState(
+  lastRound: LastRoundData,
+  players: Player[],
+  gameConfig: GameConfigs,
+): EditState {
   if (lastRound.detail) {
     const d = lastRound.detail;
     return {
@@ -129,6 +138,25 @@ function buildEditState(lastRound: LastRoundData): EditState {
       )
     : 0;
 
+  // Điểm chỉ từ hạng (không khạp/sảnh) theo thứ tự rank đã lưu — offset
+  // = điểm đã lưu − offset này, để hiển thị ban đầu khớp tuyệt đối DB.
+  const rankOnly = computedScoresHelper({
+    players,
+    ranking,
+    activeNhot: null as unknown as NhotBai,
+    gameConfig,
+    nhotCount: 0,
+    nhotterId: "",
+    nhotVictimIds: [],
+    nhotOthers: players.map((p) => p.id),
+    khapWinner: null,
+    khapCount: 0,
+    sanhWinner: null,
+    chatHeoList: [],
+    accumulated: { khap: 1, sanh: 1 },
+    denBaiLosses: {},
+  });
+
   return {
     ranking,
     khapWinnerId,
@@ -137,7 +165,10 @@ function buildEditState(lastRound: LastRoundData): EditState {
     chatHeoList: [],
     nhot: null,
     legacyOffsets: Object.fromEntries(
-      lastRound.results.map((r) => [r.playerId, r.score]),
+      lastRound.results.map((r) => [
+        r.playerId,
+        r.score - (rankOnly[r.playerId] ?? 0),
+      ]),
     ),
     legacyFrozen: lastRound.hadNhot,
   };
@@ -243,8 +274,16 @@ export function EditLastRoundDialog({
   isPaused,
   onSaved,
 }: EditLastRoundDialogProps) {
-  const [state, setState] = useState<EditState>(() => buildEditState(lastRound));
-  const [initialState] = useState<EditState>(() => buildEditState(lastRound));
+  // Trạng thái gốc theo ván hiện tại — dùng so sánh "đã sửa gì" và
+  // hiển thị điểm gốc. useMemo để luôn theo lastRound mới sau khi reload.
+  const initialState = useMemo(
+    () => buildEditState(lastRound, players, gameConfig),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lastRound],
+  );
+  const [state, setState] = useState<EditState>(() =>
+    buildEditState(lastRound, players, gameConfig),
+  );
   const [confirmClose, setConfirmClose] = useState(false);
   const [nhotDialogOpen, setNhotDialogOpen] = useState(false);
   const [chatHeoDialogOpen, setChatHeoDialogOpen] = useState(false);
@@ -260,7 +299,6 @@ export function EditLastRoundDialog({
   const [nhotShowDenBai, setNhotShowDenBai] = useState(false);
   const [nhotDennerId, setNhotDennerId] = useState<string | null>(null);
   const [nhotDenForIds, setNhotDenForIds] = useState<string[]>([]);
-  const [denBaiDirty, setDenBaiDirty] = useState(false);
 
   const fetcher = useFetcher<{
     success?: boolean;
@@ -273,21 +311,10 @@ export function EditLastRoundDialog({
   // Reset state về ván mỗi lần mở dialog.
   useEffect(() => {
     if (!open) return;
-    const s = buildEditState(lastRound);
-    setState(s);
-    initialState.ranking = [...s.ranking];
-    initialState.khapWinnerId = s.khapWinnerId;
-    initialState.khapCount = s.khapCount;
-    initialState.sanhWinnerId = s.sanhWinnerId;
-    initialState.chatHeoList = s.chatHeoList;
-    initialState.nhot = s.nhot;
-    initialState.legacyOffsets = s.legacyOffsets;
-    initialState.legacyFrozen = s.legacyFrozen;
-    setDenBaiDirty(false);
+    setState(initialState);
     setNhotDialogOpen(false);
     setChatHeoDialogOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, lastRound]);
+  }, [open, initialState]);
 
   // Ván bị xoá khi đang mở dialog → đóng + toast.
   useEffect(() => {
@@ -466,7 +493,6 @@ export function EditLastRoundDialog({
     setNhotShowDenBai(Boolean(state.nhot?.dennerId));
     setNhotDennerId(state.nhot?.dennerId ?? null);
     setNhotDenForIds(state.nhot?.denForIds ?? []);
-    setDenBaiDirty(false);
     setNhotDialogOpen(true);
   };
 
@@ -513,8 +539,12 @@ export function EditLastRoundDialog({
     };
     const newScores = computeScores(players, state, gameConfig, accumulated);
 
+    // Rank lưu DB phải ánh xạ y hệt luồng ghi ván (reRanking xử lý riêng
+    // trường hợp nhốt, ví dụ nhốt 2 người).
+    const rankingMap = reRanking(state.ranking, state.nhot);
+
     const results = players.map((p) => {
-      const rank = state.ranking.indexOf(p.id) + 1;
+      const rank = rankingMap.get(p.id) ?? 0;
       const khapno = state.khapWinnerId
         ? state.khapWinnerId === p.id
           ? accumulated.khap * state.khapCount
@@ -578,12 +608,14 @@ export function EditLastRoundDialog({
     );
   };
 
-  const savedHandledRef = useRef(false);
+  // Chỉ xử lý response của lần submit gần nhất — so theo identity của
+  // object data để không toast lại response cũ khi mở lại dialog.
+  const handledDataRef = useRef<unknown>(null);
   useEffect(() => {
     if (fetcher.state !== "idle") return;
     const data = fetcher.data;
-    if (!data) return;
-    if (savedHandledRef.current) return;
+    if (!data || handledDataRef.current === data) return;
+    handledDataRef.current = data;
 
     if (data.error) {
       addToast({
@@ -596,7 +628,6 @@ export function EditLastRoundDialog({
       return;
     }
     if (data.success) {
-      savedHandledRef.current = true;
       addToast({
         title: `Đã sửa ván ${data.roundNo}`,
         duration: 3500,
@@ -604,7 +635,6 @@ export function EditLastRoundDialog({
       });
       publishRoundUpdated(sessionCode, lastRound.id);
       onSaved();
-      savedHandledRef.current = false;
     }
   }, [fetcher.state, fetcher.data, sessionCode, lastRound.id, onSaved]);
 

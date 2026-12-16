@@ -717,17 +717,19 @@ export default function MatchPage() {
         removeNhot={m.removeNhot}
         pShort={m.pShort}
       />
-      {loaderData.lastRound && (
+      {m.matchLoaderData.lastRound && (
         <EditLastRoundDialog
           open={editRoundOpen}
           onOpenChange={setEditRoundOpen}
           sessionCode={sessionCode!}
           players={players}
-          lastRound={loaderData.lastRound}
+          lastRound={m.matchLoaderData.lastRound}
           gameConfig={m.gameConfig}
           isPaused={m.isPaused}
           onSaved={() => {
             setEditRoundOpen(false);
+            // Reload loader để lần mở lại dialog có lastRound mới nhất.
+            m.reloadMatchLoader();
           }}
         />
       )}
