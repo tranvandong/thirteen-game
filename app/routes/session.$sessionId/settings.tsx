@@ -267,16 +267,17 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (fetcher.state === "idle" && fetcher.data?.ok) {
-      const intent = fetcher.formData?.get("intent") as string | null;
+      const formData = fetcher.formData;
+      if (!formData) return;
+
+      const intent = formData.get("intent") as string | null;
 
       // Sau khi action ghi DB xong → báo Socket.IO server broadcast
       // thông báo chọn/bỏ chọn nhân vật cho toàn bộ room (authoritative).
       if (session?.code) {
         if (intent === "select-player") {
-          const participantId = fetcher.formData?.get(
-            "participantId",
-          ) as string;
-          const playerId = fetcher.formData?.get("playerId") as string;
+          const participantId = formData.get("participantId") as string;
+          const playerId = formData.get("playerId") as string;
           if (participantId && playerId) {
             selectPlayer(session.code, participantId, playerId);
             // Lưu nhân vật đã chọn của thiết bị này (dùng để push
@@ -284,10 +285,8 @@ export default function SettingsPage() {
             useSessionStore.getState().setMySelectedPlayer(playerId);
           }
         } else if (intent === "reset-player") {
-          const participantId = fetcher.formData?.get(
-            "participantId",
-          ) as string;
-          const playerId = fetcher.formData?.get("playerId") as string;
+          const participantId = formData.get("participantId") as string;
+          const playerId = formData.get("playerId") as string;
           if (participantId && playerId) {
             deselectPlayer(session.code, participantId, playerId);
           }
@@ -510,10 +509,6 @@ export default function SettingsPage() {
   const toggleDraggableBubble = (value: boolean) => {
     localStorage.setItem("draggableActionBubble", value.toString());
     setDraggableBubble(value);
-  };
-  const movePlayers = (players: Player[]) => {
-    sortPlayers(players);
-    if (!isOwner) updatePositionPlayerLocal(players);
   };
 
   /**
