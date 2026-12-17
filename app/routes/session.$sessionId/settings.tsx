@@ -50,8 +50,6 @@ import {
   type Player,
 } from "~/stores/useSessionStore";
 import { playerDevices, players, sessions } from "~/db/schema";
-import { gameConfigs } from "~/db/schema/game-configs";
-import { generateSessionCode } from "~/helpers/session-code.helper";
 import { useEffect, useState } from "react";
 import {
   Field,
@@ -111,33 +109,6 @@ export async function loader({ params }: Route.LoaderArgs) {
 // ---------------------------------------------------------------------------
 // Action
 // ---------------------------------------------------------------------------
-
-/** Tìm participant có role "owner" từ fingerprint thiết bị trong session */
-async function resolveOwner(participantId: string) {
-  const [participant] = await db
-    .select({ role: participants.role, displayName: participants.displayName })
-    .from(participants)
-    .where(eq(participants.id, participantId));
-  return participant ?? null;
-}
-
-/** Tìm participantId của thiết bị theo fingerprint trong session */
-async function resolveParticipantByFingerprint(
-  sessionId: string,
-  fingerprint: string,
-) {
-  const [playerDevice] = await db
-    .select({ participantId: playerDevices.participantId })
-    .from(playerDevices)
-    .where(
-      and(
-        eq(playerDevices.sessionId, sessionId),
-        eq(playerDevices.fingerprint, fingerprint),
-      ),
-    );
-  return playerDevice ?? null;
-}
-
 export async function action({ request, params }: Route.ActionArgs) {
   const sessionCode = params.sessionId;
   const [session] = await db
@@ -203,14 +174,22 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (!fingerprint) {
       return { error: "not found device" };
     }
-    const playerDevice = await resolveParticipantByFingerprint(
-      session.id,
-      fingerprint,
-    );
+    const [playerDevice] = await db
+      .select({ participantId: playerDevices.participantId })
+      .from(playerDevices)
+      .where(
+        and(
+          eq(playerDevices.sessionId, session.id),
+          eq(playerDevices.fingerprint, fingerprint),
+        ),
+      );
     if (!playerDevice) {
       return { error: "not found device in session" };
     }
-    const participant = await resolveOwner(playerDevice.participantId);
+    const [participant] = await db
+      .select({ role: participants.role })
+      .from(participants)
+      .where(eq(participants.id, playerDevice.participantId));
 
     if (!participant) {
       return { error: "not found participant" };
@@ -226,135 +205,6 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true, finished: true };
   }
 
-  // ── Chơi lại (Rematch) ────────────────────────────────────
-  // Kết thúc phiên hiện tại và tạo phiên mới giữ nguyên 4 nhân vật + luật,
-  // chỉ chủ phòng mới được phép. Thiết bị của chủ phòng được copy sang
-  // phiên mới để vào thẳng không cần join lại.
-  if (intent === "rematch-session") {
-    const fingerprint = form.get("fingerprint") as string;
-    if (!fingerprint) {
-      return { error: "not found device" };
-    }
-    const playerDevice = await resolveParticipantByFingerprint(
-      session.id,
-      fingerprint,
-    );
-    if (!playerDevice) {
-      return { error: "not found device in session" };
-    }
-    const participant = await resolveOwner(playerDevice.participantId);
-
-    if (!participant) {
-      return { error: "not found participant" };
-    }
-    if (participant.role !== "owner") {
-      return { error: "not owner" };
-    }
-
-    // Mã phòng mới chưa từng dùng
-    let newCode = generateSessionCode();
-    const existing = await db
-      .select({ id: sessions.id })
-      .from(sessions)
-      .where(eq(sessions.code, newCode))
-      .limit(1);
-    if (existing.length > 0) {
-      newCode = generateSessionCode();
-    }
-
-    await db.transaction(async (tx) => {
-      const [newSession] = await tx
-        .insert(sessions)
-        .values({ code: newCode, status: "active" })
-        .returning();
-
-      const [newOwner] = await tx
-        .insert(participants)
-        .values({
-          sessionId: newSession.id,
-          displayName: participant.displayName,
-          role: "owner",
-        })
-        .returning();
-
-      await tx
-        .update(sessions)
-        .set({ ownerParticipantId: newOwner.id })
-        .where(eq(sessions.id, newSession.id));
-
-      // Copy luật chơi
-      const [config] = await db
-        .select()
-        .from(gameConfigs)
-        .where(eq(gameConfigs.sessionId, session.id))
-        .limit(1);
-      if (config) {
-        await tx.insert(gameConfigs).values({
-          sessionId: newSession.id,
-          firstPlaceScore: config.firstPlaceScore,
-          secondPlaceScore: config.secondPlaceScore,
-          thirdPlaceScore: config.thirdPlaceScore,
-          fourthPlaceScore: config.fourthPlaceScore,
-          redPigScore: config.redPigScore,
-          blackPigScore: config.blackPigScore,
-          tripleScore: config.tripleScore,
-          khapScore: config.khapScore,
-          khapLimit: config.khapLimit,
-          sanhScore: config.sanhScore,
-          sanhLimit: config.sanhLimit,
-          scoreMultiplier: config.scoreMultiplier,
-          nhotBystanderPenalty: config.nhotBystanderPenalty,
-        });
-      }
-
-      // Copy 4 nhân vật (tên, thứ tự chỗ ngồi, giáp)
-      const playerRows = await db
-        .select()
-        .from(players)
-        .where(eq(players.sessionId, session.id));
-      if (playerRows.length > 0) {
-        await tx.insert(players).values(
-          playerRows.map((p) => ({
-            sessionId: newSession.id,
-            name: p.name,
-            orderNo: p.orderNo,
-            initialScore: p.initialScore,
-          })),
-        );
-      }
-
-      // Copy các thiết bị của chủ phòng sang phiên mới (vào thẳng không cần join)
-      const ownerDevices = await db
-        .select()
-        .from(playerDevices)
-        .where(
-          and(
-            eq(playerDevices.sessionId, session.id),
-            eq(playerDevices.participantId, participant.id),
-          ),
-        );
-      if (ownerDevices.length > 0) {
-        await tx.insert(playerDevices).values(
-          ownerDevices.map((d) => ({
-            sessionId: newSession.id,
-            participantId: newOwner.id,
-            fingerprint: d.fingerprint,
-            pushToken: d.pushToken,
-            platform: d.platform,
-          })),
-        );
-      }
-
-      // Kết thúc phiên hiện tại
-      await tx
-        .update(sessions)
-        .set({ status: "finished", updatedAt: new Date() })
-        .where(eq(sessions.id, session.id));
-    });
-
-    return { ok: true, rematch: true, sessionCode: newCode };
-  }
-
   return { ok: false };
 }
 
@@ -368,7 +218,6 @@ export default function SettingsPage() {
 
   const navigate = useNavigate();
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
-  const [showRematchConfirm, setShowRematchConfirm] = useState(false);
 
   const session = useSession();
   const gameConfig = useGameConfig();
@@ -430,12 +279,6 @@ export default function SettingsPage() {
         navigate("/");
         return;
       }
-      // Rematch: phiên cũ đã finished → vào thẳng phiên mới thay thế lịch sử
-      if (fetcher.data.rematch && fetcher.data.sessionCode) {
-        setShowRematchConfirm(false);
-        navigate(`/session/${fetcher.data.sessionCode}`, { replace: true });
-        return;
-      }
       if (intent === "select-player") {
         addToast({
           title: "Đã chọn nhân vật",
@@ -474,8 +317,6 @@ export default function SettingsPage() {
   const isBusy = fetcher.state !== "idle";
   const isFinishing =
     isBusy && (fetcher.formData?.get("intent") as string) === "finish-session";
-  const isRematching =
-    isBusy && (fetcher.formData?.get("intent") as string) === "rematch-session";
 
   const [pushTestStatus, setPushTestStatus] = useState<string | null>(null);
   const handleTestPush = async () => {
@@ -597,14 +438,6 @@ export default function SettingsPage() {
     const fingerprint = localStorage.getItem("device_fingerprint");
     fetcher.submit(
       { intent: "finish-session", fingerprint },
-      { method: "POST" },
-    );
-  };
-
-  const handleRematch = () => {
-    const fingerprint = localStorage.getItem("device_fingerprint");
-    fetcher.submit(
-      { intent: "rematch-session", fingerprint },
       { method: "POST" },
     );
   };
@@ -968,15 +801,7 @@ export default function SettingsPage() {
       {/* Kết thúc phiên (chỉ chủ phòng)                                     */}
       {/* ------------------------------------------------------------------ */}
       {isOwner && (
-        <div className="mt-2 mb-4 flex flex-col gap-2">
-          <button
-            onClick={() => setShowRematchConfirm(true)}
-            disabled={isBusy}
-            className="w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-emerald-400/40 text-emerald-300 text-sm font-semibold hover:bg-emerald-400/5 transition-colors disabled:opacity-50"
-          >
-            <RotateCcw className="size-4" />
-            Chơi lại phiên mới
-          </button>
+        <div className="mt-2 mb-4">
           {!showFinishConfirm ? (
             <button
               onClick={() => setShowFinishConfirm(true)}
@@ -1113,35 +938,6 @@ export default function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog
-        open={showRematchConfirm}
-        onOpenChange={(open) => {
-          if (!open) setShowRematchConfirm(false);
-        }}
-      >
-        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Chơi lại phiên mới?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tạo một phòng mới giữ nguyên 4 nhân vật và luật chơi hiện tại,
-              điểm bắt đầu từ 0. Phiên hiện tại sẽ kết thúc và bạn sẽ được đưa
-              vào phòng mới. Người chơi khác cần vào lại bằng mã phòng mới.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRematching}>Hủy</AlertDialogCancel>
-            <AlertDialogAction disabled={isRematching} onClick={handleRematch}>
-              {isRematching ? (
-                <div className="size-4 rounded-full border-2 border-current/30 border-t-current animate-spin" />
-              ) : (
-                <RotateCcw className="size-4" />
-              )}
-              Chơi lại
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog
         open={!!kickTarget}

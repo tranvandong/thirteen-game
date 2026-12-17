@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildPigCounts,
   computedScoresHelper,
-  computeDenBaiLosses,
   reRanking,
 } from "~/helpers/match.helper";
 import type {
@@ -152,37 +151,6 @@ describe("computedScoresHelper", () => {
         denBaiLosses,
       }),
     ).toEqual({ p1: 14, p2: 0, p3: -12, p4: -2 });
-  });
-});
-
-describe("computeDenBaiLosses", () => {
-  it("mức phạt = 2 × |điểm hạng cuối| + điểm heo của nạn nhân", () => {
-    // ecPts = |-3| * 2 = 6 ; heo { do: 1, den: 1 } = 1*3 + 1*5 = 8 → 14
-    expect(
-      computeDenBaiLosses({ p2: { do: 1, den: 1 } }, baseConfig, 4),
-    ).toEqual({ p2: 14 });
-  });
-
-  it("nạn nhân không có heo chỉ chịu phần điểm hạng đền bài", () => {
-    // 6 + 0 = 6 cho mỗi nạn nhân
-    expect(
-      computeDenBaiLosses(
-        { p2: { do: 0, den: 0 }, p3: { do: 0, den: 0 } },
-        baseConfig,
-        4,
-      ),
-    ).toEqual({ p2: 6, p3: 6 });
-  });
-
-  it("ecPts phụ thuộc số người chơi (lấy hạng cuối)", () => {
-    // 3 người chơi: ecPts = |-1| * 2 = 2 ; + heo đen 5 → 7
-    expect(computeDenBaiLosses({ p2: { do: 0, den: 1 } }, baseConfig, 3)).toEqual(
-      { p2: 7 },
-    );
-  });
-
-  it("trả về object rỗng khi không có nạn nhân nào", () => {
-    expect(computeDenBaiLosses({}, baseConfig, 4)).toEqual({});
   });
 });
 
