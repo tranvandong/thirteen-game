@@ -49,7 +49,7 @@ import {
   useSessionStore,
   type Player,
 } from "~/stores/useSessionStore";
-import { playerDevices, players, sessions, gameConfigs } from "~/db/schema";
+import { playerDevices, players, sessions } from "~/db/schema";
 import { useEffect, useState } from "react";
 import {
   Field,
@@ -205,135 +205,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true, finished: true };
   }
 
-  if (intent === "rematch-session") {
-    const fingerprint = form.get("fingerprint") as string;
-    if (!fingerprint) {
-      return { error: "not found device" };
-    }
-    const [playerDevice] = await db
-      .select({ participantId: playerDevices.participantId })
-      .from(playerDevices)
-      .where(
-        and(
-          eq(playerDevices.sessionId, session.id),
-          eq(playerDevices.fingerprint, fingerprint),
-        ),
-      );
-    if (!playerDevice) {
-      return { error: "not found device in session" };
-    }
-    const [ownerParticipant] = await db
-      .select({
-        displayName: participants.displayName,
-        role: participants.role,
-      })
-      .from(participants)
-      .where(eq(participants.id, playerDevice.participantId))
-      .limit(1);
-    if (!ownerParticipant) {
-      return { error: "not found participant" };
-    }
-    if (ownerParticipant.role !== "owner") {
-      return { error: "not owner" };
-    }
-
-    // Snapshot dữ liệu cần copy sang phiên mới
-    const [config] = await db
-      .select()
-      .from(gameConfigs)
-      .where(eq(gameConfigs.sessionId, session.id))
-      .limit(1);
-    const oldPlayers = await db
-      .select()
-      .from(players)
-      .where(eq(players.sessionId, session.id));
-
-    try {
-      const result = await db.transaction(async (tx) => {
-        // Mã phòng mới, đảm bảo chưa tồn tại
-        let newCode = generateSessionCode();
-        const existing = await tx
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(eq(sessions.code, newCode))
-          .limit(1);
-        if (existing.length > 0) {
-          newCode = generateSessionCode();
-        }
-
-        const [newSession] = await tx
-          .insert(sessions)
-          .values({ code: newCode, status: "active" })
-          .returning();
-
-        const [newOwner] = await tx
-          .insert(participants)
-          .values({
-            sessionId: newSession.id,
-            displayName: ownerParticipant.displayName,
-            role: "owner",
-          })
-          .returning();
-
-        await tx
-          .update(sessions)
-          .set({ ownerParticipantId: newOwner.id })
-          .where(eq(sessions.id, newSession.id));
-
-        if (config) {
-          const { id: _id, sessionId: _sid, ...cfg } = config;
-          await tx.insert(gameConfigs).values({
-            sessionId: newSession.id,
-            ...cfg,
-          });
-        }
-
-        if (oldPlayers.length > 0) {
-          await tx.insert(players).values(
-            oldPlayers.map((p) => ({
-              sessionId: newSession.id,
-              name: p.name,
-              orderNo: p.orderNo,
-              initialScore: p.initialScore,
-            })),
-          );
-        }
-
-        // Đưa thiết bị của chủ phòng vào thẳng phiên mới
-        await tx.insert(playerDevices).values({
-          sessionId: newSession.id,
-          participantId: newOwner.id,
-          fingerprint,
-          platform: "anonymous",
-        });
-
-        // Kết thúc phiên cũ
-        await tx
-          .update(sessions)
-          .set({ status: "finished", updatedAt: new Date() })
-          .where(eq(sessions.id, session.id));
-
-        return { code: newSession.code };
-      });
-
-      return { ok: true, newSessionCode: result.code };
-    } catch (err) {
-      console.error("[Rematch] Transaction failed:", err);
-      return { error: "Khong the tao phong moi. Vui long thu lai." };
-    }
-  }
-
   return { ok: false };
-}
-
-/** Tạo mã phòng ngẫu nhiên dạng XXXX-XXXX (cùng bộ ký tự với trang tạo phòng) */
-function generateSessionCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const part = () =>
-    Array.from({ length: 4 }, () =>
-      chars.charAt(Math.floor(Math.random() * chars.length)),
-    ).join("");
-  return `${part()}-${part()}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -403,11 +275,6 @@ export default function SettingsPage() {
         }
       }
 
-      if (fetcher.data.newSessionCode) {
-        // Rematch: sang thẳng phiên mới (giữ nguyên người chơi + luật)
-        navigate(`/session/${fetcher.data.newSessionCode}`);
-        return;
-      }
       if (fetcher.data.finished) {
         navigate("/");
         return;
@@ -450,8 +317,6 @@ export default function SettingsPage() {
   const isBusy = fetcher.state !== "idle";
   const isFinishing =
     isBusy && (fetcher.formData?.get("intent") as string) === "finish-session";
-  const isRematching =
-    isBusy && (fetcher.formData?.get("intent") as string) === "rematch-session";
 
   const [pushTestStatus, setPushTestStatus] = useState<string | null>(null);
   const handleTestPush = async () => {
@@ -573,14 +438,6 @@ export default function SettingsPage() {
     const fingerprint = localStorage.getItem("device_fingerprint");
     fetcher.submit(
       { intent: "finish-session", fingerprint },
-      { method: "POST" },
-    );
-  };
-
-  const handleRematch = () => {
-    const fingerprint = localStorage.getItem("device_fingerprint");
-    fetcher.submit(
-      { intent: "rematch-session", fingerprint },
       { method: "POST" },
     );
   };
@@ -944,32 +801,16 @@ export default function SettingsPage() {
       {/* Kết thúc phiên (chỉ chủ phòng)                                     */}
       {/* ------------------------------------------------------------------ */}
       {isOwner && (
-        <div className="mt-2 mb-4 flex flex-col gap-2">
+        <div className="mt-2 mb-4">
           {!showFinishConfirm ? (
-            <>
-              <button
-                onClick={handleRematch}
-                disabled={isBusy}
-                className="relative z-10 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-emerald-400/40 text-emerald-300 text-sm font-semibold hover:bg-emerald-500/10 transition-colors disabled:opacity-50"
-              >
-                {isRematching ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <RotateCcw className="size-4" />
-                )}
-                {isRematching
-                  ? "Đang tạo phòng mới..."
-                  : "Chơi lại ván mới (giữ nguyên người chơi & luật)"}
-              </button>
-              <button
-                onClick={() => setShowFinishConfirm(true)}
-                disabled={isBusy}
-                className="relative z-10 opacity-75 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/5 transition-colors disabled:opacity-50"
-              >
-                <LogOut className="size-4" />
-                Kết thúc phiên chơi
-              </button>
-            </>
+            <button
+              onClick={() => setShowFinishConfirm(true)}
+              disabled={isBusy}
+              className="relative z-10 opacity-75 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/5 transition-colors disabled:opacity-50"
+            >
+              <LogOut className="size-4" />
+              Kết thúc phiên chơi
+            </button>
           ) : (
             <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 flex flex-col gap-3">
               <p className="text-sm font-semibold text-red-300 text-center">
