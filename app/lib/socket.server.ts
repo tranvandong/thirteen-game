@@ -603,6 +603,21 @@ export function initSocketServer(httpServer: HttpServer) {
       },
     );
 
+    /**
+     * Chủ phòng bấm "Chơi lại" — action settings.tsx đã reset DB (xoá ván +
+     * điểm). Process này chỉ kiểm tra lại quyền chủ phòng (authoritative)
+     * rồi broadcast `session:rematch` cho toàn bộ room để mỗi thiết bị reset
+     * store và revalidate.
+     */
+    socket.on("session:rematch", async ({ sessionCode }: { sessionCode: string }) => {
+      const sessionDbId = await resolveSessionDbId(sessionCode);
+      if (!sessionDbId) return;
+      if (!(await assertOwner(sessionDbId))) return;
+
+      const room = sessionRoom(sessionCode);
+      io!.to(room).emit("session:rematch", { sessionCode });
+    });
+
     socket.on("disconnect", () => {
       console.log(`[Socket] Disconnected: ${socket.id}`);
     });

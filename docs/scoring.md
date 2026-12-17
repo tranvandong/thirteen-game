@@ -96,8 +96,11 @@ với mỗi { chatterId, victimId, heo }:
 - `computedScoresHelper` trả về `Record<playerId, number>` — điểm **thay đổi** của ván này (chưa cộng `initialScore`; `initialScore` chỉ cộng khi hiển thị tổng).
 - `buildPigCounts(playerIds, chatHeoList, activeNhot)` → tổng heo đỏ/đen mỗi player (dùng hiển thị biểu đồ/chip).
 - `reRanking(ranking, activeNhot)` trả `Map<playerId, rank>` để hiển thị thứ hạng sau nhốt.
+- `computeDenBaiLosses(victimHeo, gameConfig, playerCount)` (helper dùng chung luồng ghi ván + dialog sửa ván): mức đền mỗi nạn nhân = `2 × |rankPoints[playerCount-1]| + heoPts(heo nạn nhân)`.
 - `saveRound` (server): trong transaction, tính `hadKhap = any khapno>0`, `hadSanh = any sanhno>0`, `hadNhot = any nhotterId!=""`, ghi `rounds` + `round_results`, cộng dồn `session_totals`.
+- `updateLastRound` (server, intent `edit-round`): sửa ván gần nhất — cập nhật `round_results` + `rounds.detail` (snapshot `RoundDetailSnapshot` để mở lại dialog), cộng/trừ delta vào `session_totals`, broadcast `round:updated`.
 - `deleteRound` (server): trừ ngược `score` khỏi `session_totals`, xoá `round_results` rồi `rounds`.
+- `rematchSession` (server, intent `rematch-session`): xoá toàn bộ `rounds` + `round_results` + `session_totals` của phiên, giữ nguyên participants/players/config, `status='active'`, `paused=false` — phiên chơi lại từ đầu, điểm bắt đầu từ 0.
 
 ---
 
