@@ -116,11 +116,6 @@ interface SessionState {
   setSessionStatus: (status: ActiveSession["status"]) => void;
   /** Chuyển trạng thái tạm dừng của phiên (real-time, từ socket). */
   setPaused: (paused: boolean) => void;
-  /**
-   * Reset dữ liệu ván đấu sau khi chủ phòng bấm "Chơi lại" (rematch):
-   * xoá rounds + totals, đưa số ván về 0 và bỏ trạng thái tạm dừng.
-   */
-  resetForRematch: () => void;
   updateConfig: (patch: Partial<GameConfig>) => void;
   upsertPlayer: (player: Player) => void;
 
@@ -194,18 +189,6 @@ export const useSessionStore = create<SessionState>()(
             (s) => (s.session ? { session: { ...s.session, paused } } : s),
             false,
             "session/setPaused",
-          ),
-
-        resetForRematch: () =>
-          set(
-            (s) => ({
-              rounds: [],
-              totals: [],
-              currentRoundNo: 0,
-              session: s.session ? { ...s.session, paused: false } : s.session,
-            }),
-            false,
-            "session/resetForRematch",
           ),
 
         updateConfig: (patch) =>
