@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPigCounts,
+  computeDenBaiLosses,
   computedScoresHelper,
   reRanking,
 } from "~/helpers/match.helper";
@@ -171,6 +172,36 @@ describe("reRanking", () => {
     expect(map.get("p4")).toBe(4);
     expect(map.get("p2")).toBe(4);
     expect(map.get("p3")).toBe(4);
+  });
+});
+
+describe("computeDenBaiLosses", () => {
+  it("đền bài = 2 × |điểm hạng cuối| + điểm heo của nạn nhân", () => {
+    const losses = computeDenBaiLosses(
+      {
+        p2: { do: 1, den: 1 }, // 6 + 3 + 5 = 14
+        p3: { do: 0, den: 2 }, // 6 + 10 = 16
+      },
+      baseConfig,
+      4,
+    );
+    // ecPts = |rankPoints[3]| × 2 = |-3| × 2 = 6
+    expect(losses).toEqual({ p2: 14, p3: 16 });
+  });
+
+  it("nạn nhân không có heo chỉ chịu điểm hạng cuối", () => {
+    const losses = computeDenBaiLosses({ p4: { do: 0, den: 0 } }, baseConfig, 4);
+    expect(losses).toEqual({ p4: 6 });
+  });
+
+  it("dùng điểm hạng cuối theo số người chơi (playerCount = 2)", () => {
+    // ecPts = |rankPoints[1]| × 2 = |1| × 2 = 2
+    const losses = computeDenBaiLosses({ p2: { do: 1, den: 0 } }, baseConfig, 2);
+    expect(losses).toEqual({ p2: 5 }); // 2 + 3
+  });
+
+  it("trả về object rỗng khi không có nạn nhân nào", () => {
+    expect(computeDenBaiLosses({}, baseConfig, 4)).toEqual({});
   });
 });
 

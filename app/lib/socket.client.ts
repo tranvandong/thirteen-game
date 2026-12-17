@@ -131,6 +131,15 @@ export function setSessionPaused(sessionCode: string, paused: boolean) {
   getSocket().emit("session:set-paused", { sessionCode, paused });
 }
 
+/**
+ * Chủ phòng bấm "Chơi lại" (action đã reset DB xong). Báo cho Socket.IO
+ * server broadcast `session:rematch` cho toàn bộ room — mọi thiết bị reset
+ * store (rounds, totals, currentRoundNo) và revalidate.
+ */
+export function requestRematch(sessionCode: string) {
+  getSocket().emit("session:rematch", { sessionCode });
+}
+
 // ─────────────────────────────────────────────
 // Server -> Client (Events)
 //
@@ -266,6 +275,14 @@ export function onSessionPaused(callback: (data: SessionPausedEvent) => void) {
   getSocket().on("session:paused", callback);
 }
 
+export interface SessionRematchEvent {
+  sessionCode: string;
+}
+
+export function onSessionRematch(callback: (data: SessionRematchEvent) => void) {
+  getSocket().on("session:rematch", callback);
+}
+
 // ─────────────────────────────────────────────
 // Cleanup
 // ─────────────────────────────────────────────
@@ -306,6 +323,9 @@ export const offPlayerDeselected = (
 
 export const offSessionPaused = (cb?: (data: SessionPausedEvent) => void) =>
   off("session:paused", cb);
+
+export const offSessionRematch = (cb?: (data: SessionRematchEvent) => void) =>
+  off("session:rematch", cb);
 
 export function disconnectSocket() {
   socket?.disconnect();
