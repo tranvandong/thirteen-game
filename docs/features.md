@@ -55,8 +55,9 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 - **Người tham gia**: owner `reset-player` / `kick-participant` (`AlertDialog`).
 - **Tham gia trực tiếp**: người chơi nhập tên là vào phòng ngay (không cần chủ phòng duyệt).
 - Toggle `showBackground` (`updateConfig`), `enableTTS`.
+- **Chơi lại** (owner): `rematch-session` (verify owner qua `playerDevices`+fingerprint) → tạo phiên mới với mã mới (`generateSessionCode` từ `~/helpers/session-code.helper`), sao chép luật chơi (`gameConfigs`), 4 nhân vật (giữ tên + chỗ ngồi, `initialScore` = 0), participants + lựa chọn nhân vật, và re-active các thiết bị (record cũ đánh dấu `left`); kết thúc phiên cũ (`status = finished`). Client navigate thẳng sang `/session/{codeMới}`.
 - **Kết thúc phiên** (owner): `finish-session` (verify owner qua `playerDevices`+fingerprint) → `sessions.status = finished`.
-- `action` intents: `select-player`, `reset-player`, `update-players`, `finish-session`.
+- `action` intents: `select-player`, `reset-player`, `update-players`, `finish-session`, `rematch-session`.
 
 ---
 
@@ -76,6 +77,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 - Logic trong `useMatchScoring({ sessionCode, loaderData })` → ranking, select order, computedScores, khap/sanh winners, nhot state, `handleSave`, `deleteRound`.
 - `<CircularTable3>`: bàn tròn 4 chỗ, tap chọn rank, hub giữa là nút lưu, toggle Khạp/Sảnh mỗi ghế, sound tap/success.
 - "Nhốt bài" → `NhotBaiDialog` + `NhotBaiResultCard`; "Chặt heo" → `ChatHeoDialog` + `ChatHeoListCard`.
+- **Sửa ván gần nhất**: nút "Sửa ván trước" mở `EditLastRoundDialog` (`app/components/match/edit-last-round-dialog.tsx`) — chỉnh ranking/heo/nhốt/đền bài của ván cuối (intent `edit-round`); chỉ sửa được ván gần nhất. Mức phạt đền bài dùng chung `computeDenBaiLosses` (`app/helpers/match.helper.ts`) giữa luồng ghi ván mới và dialog sửa ván.
 - `AlertDialog` xoá ván.
 
 ---
@@ -120,7 +122,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 
 ## Components đáng chú ý
 
-- `app/components/match/circular-table3.tsx` — bàn tròn 4 ghế (hub lưu, toggle khạp/sảnh, heat background). (Các bản `circular-table*.tsx`, `bage-heo.tsx` cũ hơn không dùng bởi `match.tsx`.)
+- `app/components/circular-table3.tsx` — bàn tròn 4 ghế (hub lưu, toggle khạp/sảnh, heat background).
 - `app/components/match/chatheo-dialog.tsx` (`ChatHeoDialog`), `nhotbai-dialog.tsx` (`NhotBaiDialog`), `NhotBaiResultCard.tsx`, `ChatHeoListCard.tsx` — form/dialog nhốt & chặt heo.
 - `app/components/session-qr-code.tsx` (`SessionQRCode`) — QR `${origin}/join/{code}` + copy/share.
 - `app/components/settings/move.tsx` (`Move`) — swap `orderNo`.
