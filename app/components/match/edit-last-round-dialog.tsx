@@ -948,6 +948,10 @@ export function EditLastRoundDialog({
                         >
                           <Flame className="size-4" />
                           Khạp
+                          {/* Hệ số tích lũy của chính ván này */}
+                          <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums normal-case opacity-90">
+                            ×{lastRound.accumulatedKhap}
+                          </span>
                         </button>
                         {isKhapWinner && (
                           <div className="flex items-center gap-1 rounded-2xl border border-white/15 bg-black/25 px-1.5 py-1">
@@ -988,6 +992,9 @@ export function EditLastRoundDialog({
                         >
                           <Sparkles className="size-4" />
                           Sảnh
+                          <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-black tabular-nums normal-case opacity-90">
+                            ×{lastRound.accumulatedSanh}
+                          </span>
                         </button>
                         </div>
                       )}
