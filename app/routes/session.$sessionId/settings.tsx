@@ -49,8 +49,7 @@ import {
   useSessionStore,
   type Player,
 } from "~/stores/useSessionStore";
-import { gameConfigs, playerDevices, players, sessions } from "~/db/schema";
-import { generateSessionCode } from "~/helpers/session-code.helper";
+import { playerDevices, players, sessions } from "~/db/schema";
 import { useEffect, useState } from "react";
 import {
   Field,
@@ -206,163 +205,6 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true, finished: true };
   }
 
-  if (intent === "rematch-session") {
-    // Verify owner qua fingerprint (giống finish-session)
-    const fingerprint = form.get("fingerprint") as string;
-    if (!fingerprint) {
-      return { error: "not found device" };
-    }
-    const [playerDevice] = await db
-      .select({ participantId: playerDevices.participantId })
-      .from(playerDevices)
-      .where(
-        and(
-          eq(playerDevices.sessionId, session.id),
-          eq(playerDevices.fingerprint, fingerprint),
-        ),
-      );
-    if (!playerDevice) {
-      return { error: "not found device in session" };
-    }
-    const [participant] = await db
-      .select({ role: participants.role })
-      .from(participants)
-      .where(eq(participants.id, playerDevice.participantId));
-    if (!participant || participant.role !== "owner") {
-      return { error: "not owner" };
-    }
-
-    try {
-      const result = await db.transaction(async (tx) => {
-        // 1. Session mới với mã duy nhất
-        let newCode = generateSessionCode();
-        const existing = await tx
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(eq(sessions.code, newCode))
-          .limit(1);
-        if (existing.length > 0) {
-          newCode = generateSessionCode();
-        }
-        const [newSession] = await tx
-          .insert(sessions)
-          .values({ code: newCode, status: "active" })
-          .returning();
-
-        // 2. Sao chép luật chơi
-        const [oldConfig] = await tx
-          .select()
-          .from(gameConfigs)
-          .where(eq(gameConfigs.sessionId, session.id))
-          .limit(1);
-        if (oldConfig) {
-          const { id: _id, sessionId: _sid, ...configValues } = oldConfig;
-          await tx
-            .insert(gameConfigs)
-            .values({ sessionId: newSession.id, ...configValues });
-        }
-
-        // 3. Sao chép 4 nhân vật (giữ tên + chỗ ngồi, giáp reset về 0)
-        const oldPlayers = await tx
-          .select()
-          .from(players)
-          .where(eq(players.sessionId, session.id));
-        const playerMap = new Map<string, string>();
-        for (const p of oldPlayers) {
-          const [np] = await tx
-            .insert(players)
-            .values({
-              sessionId: newSession.id,
-              name: p.name,
-              orderNo: p.orderNo,
-              initialScore: 0,
-            })
-            .returning({ id: players.id });
-          playerMap.set(p.id, np.id);
-        }
-
-        // 4. Sao chép người tham gia (kèm lựa chọn nhân vật)
-        const oldParticipants = await tx
-          .select()
-          .from(participants)
-          .where(eq(participants.sessionId, session.id));
-        const participantMap = new Map<string, string>();
-        for (const pt of oldParticipants) {
-          const [np] = await tx
-            .insert(participants)
-            .values({
-              sessionId: newSession.id,
-              displayName: pt.displayName,
-              role: pt.role,
-            })
-            .returning({ id: participants.id });
-          participantMap.set(pt.id, np.id);
-        }
-        const newOwnerId = participantMap.get(session.ownerParticipantId ?? "");
-        if (newOwnerId) {
-          await tx
-            .update(sessions)
-            .set({ ownerParticipantId: newOwnerId })
-            .where(eq(sessions.id, newSession.id));
-        }
-
-        const oldSelections = await tx
-          .select()
-          .from(participantPlayers)
-          .where(eq(participantPlayers.sessionId, session.id));
-        const selectionRows = oldSelections
-          .map((s) => ({
-            sessionId: newSession.id,
-            participantId: participantMap.get(s.participantId),
-            playerId: playerMap.get(s.playerId),
-          }))
-          .filter(
-            (r): r is { sessionId: string; participantId: string; playerId: string } =>
-              !!r.participantId && !!r.playerId,
-          );
-        if (selectionRows.length > 0) {
-          await tx.insert(participantPlayers).values(selectionRows);
-        }
-
-        // 5. Sao chép thiết bị: đánh dấu record cũ 'left' (nhả partial
-        // unique index fingerprint+active) rồi tạo record active ở session mới
-        const oldDevices = await tx
-          .select()
-          .from(playerDevices)
-          .where(eq(playerDevices.sessionId, session.id));
-        for (const d of oldDevices) {
-          const newParticipantId = participantMap.get(d.participantId);
-          if (!newParticipantId) continue;
-          await tx
-            .update(playerDevices)
-            .set({ status: "left", updatedAt: new Date() })
-            .where(eq(playerDevices.id, d.id));
-          await tx.insert(playerDevices).values({
-            sessionId: newSession.id,
-            participantId: newParticipantId,
-            fingerprint: d.fingerprint,
-            pushToken: d.pushToken,
-            platform: d.platform,
-            status: "active",
-          });
-        }
-
-        // 6. Kết thúc session cũ
-        await tx
-          .update(sessions)
-          .set({ status: "finished", updatedAt: new Date() })
-          .where(eq(sessions.id, session.id));
-
-        return { sessionCode: newSession.code };
-      });
-
-      return { ok: true, sessionCode: result.sessionCode };
-    } catch (err) {
-      console.error("[RematchSession] Transaction failed:", err);
-      return { error: "Khong the tao phong moi. Vui long thu lai." };
-    }
-  }
-
   return { ok: false };
 }
 
@@ -376,7 +218,6 @@ export default function SettingsPage() {
 
   const navigate = useNavigate();
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
-  const [rematchOpen, setRematchOpen] = useState(false);
 
   const session = useSession();
   const gameConfig = useGameConfig();
@@ -405,15 +246,16 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (fetcher.state === "idle" && fetcher.data?.ok) {
-      const formData = fetcher.formData as unknown as FormData | null;
-      const intent = formData?.get("intent") as string | null;
+      const intent = fetcher.formData?.get("intent") as string | null;
 
       // Sau khi action ghi DB xong → báo Socket.IO server broadcast
       // thông báo chọn/bỏ chọn nhân vật cho toàn bộ room (authoritative).
       if (session?.code) {
         if (intent === "select-player") {
-          const participantId = formData?.get("participantId") as string;
-          const playerId = formData?.get("playerId") as string;
+          const participantId = fetcher.formData?.get(
+            "participantId",
+          ) as string;
+          const playerId = fetcher.formData?.get("playerId") as string;
           if (participantId && playerId) {
             selectPlayer(session.code, participantId, playerId);
             // Lưu nhân vật đã chọn của thiết bị này (dùng để push
@@ -421,8 +263,10 @@ export default function SettingsPage() {
             useSessionStore.getState().setMySelectedPlayer(playerId);
           }
         } else if (intent === "reset-player") {
-          const participantId = formData?.get("participantId") as string;
-          const playerId = formData?.get("playerId") as string;
+          const participantId = fetcher.formData?.get(
+            "participantId",
+          ) as string;
+          const playerId = fetcher.formData?.get("playerId") as string;
           if (participantId && playerId) {
             deselectPlayer(session.code, participantId, playerId);
           }
@@ -431,11 +275,6 @@ export default function SettingsPage() {
         }
       }
 
-      // Rematch thành công → vào thẳng session mới
-      if (fetcher.data.sessionCode) {
-        navigate(`/session/${fetcher.data.sessionCode}`);
-        return;
-      }
       if (fetcher.data.finished) {
         navigate("/");
         return;
@@ -456,7 +295,6 @@ export default function SettingsPage() {
       setShowFinishConfirm(false);
       setNameDialogOpen(false);
       setArmorDialogOpen(false);
-      setRematchOpen(false);
       setSelectionLoadingPlayerId(null);
     }
   }, [fetcher.state, fetcher.data, navigate, session?.code]);
@@ -479,8 +317,6 @@ export default function SettingsPage() {
   const isBusy = fetcher.state !== "idle";
   const isFinishing =
     isBusy && (fetcher.formData?.get("intent") as string) === "finish-session";
-  const isRematching =
-    isBusy && (fetcher.formData?.get("intent") as string) === "rematch-session";
 
   const [pushTestStatus, setPushTestStatus] = useState<string | null>(null);
   const handleTestPush = async () => {
@@ -606,14 +442,6 @@ export default function SettingsPage() {
     );
   };
 
-  const handleRematch = () => {
-    const fingerprint = localStorage.getItem("device_fingerprint");
-    fetcher.submit(
-      { intent: "rematch-session", fingerprint },
-      { method: "POST" },
-    );
-  };
-
   const toggleBackground = (value: boolean) => {
     localStorage.setItem("showBackground", value.toString());
     updateConfig({ showBackground: value });
@@ -640,6 +468,11 @@ export default function SettingsPage() {
     localStorage.setItem("draggableActionBubble", value.toString());
     setDraggableBubble(value);
   };
+  const movePlayers = (players: Player[]) => {
+    sortPlayers(players);
+    if (!isOwner) updatePositionPlayerLocal(players);
+  };
+
   /**
    * Thay đổi vị trí chỗ ngồi (orderNo) cho TẤT CẢ người tham gia:
    * - Người chơi thường: chỉ lưu vào localStorage (`player-positions`) của
@@ -968,19 +801,7 @@ export default function SettingsPage() {
       {/* Kết thúc phiên (chỉ chủ phòng)                                     */}
       {/* ------------------------------------------------------------------ */}
       {isOwner && (
-        <div className="mt-2 mb-4 flex flex-col gap-2">
-          <button
-            onClick={() => setRematchOpen(true)}
-            disabled={isBusy}
-            className="w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-emerald-400/40 text-emerald-300 text-sm font-semibold hover:bg-emerald-400/5 transition-colors disabled:opacity-50"
-          >
-            {isRematching ? (
-              <div className="size-4 rounded-full border-2 border-emerald-300/30 border-t-emerald-300 animate-spin" />
-            ) : (
-              <RotateCcw className="size-4" />
-            )}
-            Chơi lại
-          </button>
+        <div className="mt-2 mb-4">
           {!showFinishConfirm ? (
             <button
               onClick={() => setShowFinishConfirm(true)}
@@ -1145,29 +966,6 @@ export default function SettingsPage() {
                 <div className="size-4 rounded-full border-2 border-destructive-foreground/30 border-t-destructive-foreground animate-spin" />
               ) : null}
               Đá khỏi phòng
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={rematchOpen} onOpenChange={setRematchOpen}>
-        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Chơi lại một phiên mới?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Một phiên chơi mới sẽ được tạo với cùng luật chơi, cùng tên nhân
-              vật và chỗ ngồi, điểm bắt đầu lại từ 0. Mọi thiết bị đang trong
-              phòng sẽ được chuyển sang phiên mới. Phiên hiện tại sẽ kết thúc
-              và không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBusy}>Hủy</AlertDialogCancel>
-            <AlertDialogAction disabled={isBusy} onClick={handleRematch}>
-              {isRematching ? (
-                <div className="size-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-              ) : null}
-              Chơi lại
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
