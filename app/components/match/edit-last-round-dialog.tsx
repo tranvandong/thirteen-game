@@ -778,7 +778,9 @@ export function EditLastRoundDialog({
                   badgeBg = "bg-red-500";
                   badgeTitle = "Bị nhốt (không tính hạng)";
                 } else if (state.nhot) {
-                  const pos = othersOrder.indexOf(pid) + 1;
+                  // Người ngoài bắt đầu từ hạng 3: vị trí 1, 2 đã thuộc về
+                  // người nhốt / cặp nhốt phía trên.
+                  const pos = 3 + othersOrder.indexOf(pid);
                   badgeContent = pos;
                   badgeBg = RANK_BADGE_BG[pos - 1] ?? RANK_BADGE_BG[3];
                   badgeTitle = `Thứ hạng ${pos}`;
