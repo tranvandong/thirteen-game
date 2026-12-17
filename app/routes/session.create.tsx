@@ -38,19 +38,10 @@ import {
   Loader2,
 } from "lucide-react";
 import { getOrCreateFingerprint } from "~/helpers/fingerprint.helper";
+import { generateSessionCode } from "~/helpers/session-code.helper";
 import { playerDevices } from "~/db/schema";
 
 // ── Helpers ──────────────────────────────────────────────────
-
-/** Tạo mã phòng ngẫu nhiên dạng XXXX-XXXX */
-function generateSessionCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const part = () =>
-    Array.from({ length: 4 }, () =>
-      chars.charAt(Math.floor(Math.random() * chars.length)),
-    ).join("");
-  return `${part()}-${part()}`;
-}
 
 /** Parse số nguyên từ FormData, fallback về giá trị mặc định nếu không hợp lệ */
 function parseIntField(data: FormData, key: string, fallback: number): number {
