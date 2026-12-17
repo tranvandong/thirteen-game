@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "~/db/client.server";
 import { gameConfigs } from "~/db/schema/game-configs";
@@ -321,6 +321,50 @@ export async function updateLastRound(
       totals.push({ playerId: r.playerId, totalScore: newTotal });
     }
     return { totals, roundNo: round.roundNo };
+  });
+}
+
+/**
+ * "Chơi lại" (rematch): xoá toàn bộ ván đấu + kết quả + tổng điểm của phiên,
+ * giữ nguyên phòng / người tham gia / nhân vật / cấu hình (kể cả giáp).
+ * Sessions quay lại trạng thái `active` và bỏ tạm dừng (nếu có).
+ */
+export async function rematchSession(sessionCode: string): Promise<void> {
+  const [session] = await db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.code, sessionCode))
+    .limit(1);
+
+  if (!session) {
+    throw new Response("Session not found", { status: 404 });
+  }
+
+  await db.transaction(async (tx) => {
+    const roundRows = await tx
+      .select({ id: rounds.id })
+      .from(rounds)
+      .where(eq(rounds.sessionId, session.id));
+
+    if (roundRows.length > 0) {
+      await tx
+        .delete(roundResults)
+        .where(
+          inArray(
+            roundResults.roundId,
+            roundRows.map((r) => r.id),
+          ),
+        );
+    }
+
+    await tx.delete(rounds).where(eq(rounds.sessionId, session.id));
+    await tx
+      .delete(sessionTotals)
+      .where(eq(sessionTotals.sessionId, session.id));
+    await tx
+      .update(sessions)
+      .set({ status: "active", paused: false, updatedAt: new Date() })
+      .where(eq(sessions.id, session.id));
   });
 }
 

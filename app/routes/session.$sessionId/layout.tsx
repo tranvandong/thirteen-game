@@ -48,7 +48,10 @@ import {
   offParticipantKicked,
   onScoreUpdated,
   offScoreUpdated,
+  onSessionRematched,
+  offSessionRematched,
   type ScoreUpdatedEvent,
+  type SessionRematchedEvent,
 } from "~/lib/socket.client";
 import { createFingerprint } from "~/helpers/fingerprint.helper";
 import { Background } from "~/components/background";
@@ -491,10 +494,27 @@ export default function SessionLayout() {
 
     onScoreUpdated(handleScoreUpdated);
 
+    // "Chơi lại" (chỉ chủ phòng được bấm): mọi thiết bị reset ván + điểm
+    // trong store, revalidate loader và quay về màn Ván Đấu.
+    const handleRematched = ({ sessionCode }: SessionRematchedEvent) => {
+      useSessionStore.getState().resetRoundData();
+      scoreRef.current = null;
+      addToast({
+        title: "Chơi lại!",
+        description: "Đã xoá toàn bộ ván đấu và điểm số — bắt đầu phiên mới.",
+        duration: 4000,
+      });
+      revalidator.revalidate();
+      navigate(`/session/${sessionCode}/match`);
+    };
+
+    onSessionRematched(handleRematched);
+
     return () => {
       offParticipantJoined(handleJoined);
       offParticipantKicked(handleKicked);
       offScoreUpdated(handleScoreUpdated);
+      offSessionRematched(handleRematched);
     };
   }, [
     sessionId,

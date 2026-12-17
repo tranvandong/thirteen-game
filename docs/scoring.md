@@ -1,6 +1,6 @@
 # Luật tính điểm Tiến Lên (Thirteen)
 
-Toán tính điểm nằm ở `app/helpers/match.helper.ts` (`computedScoresHelper`, `reRanking`, `buildPigCounts`) và tích luỹ khạp/sảnh ở `app/lib/round.server.ts` (`nextKhapSanhAccumulated`). Kết quả mỗi ván được ghi vào `round_results.score` (đã bao gồm mọi thưởng/phạt), sau đó cộng dồn vào `session_totals`.
+Toán tính điểm nằm ở `app/helpers/match.helper.ts` (`computedScoresHelper`, `computeDenBaiLosses`, `reRanking`, `buildPigCounts`) và tích luỹ khạp/sảnh ở `app/lib/round.server.ts` (`nextKhapSanhAccumulated`). Kết quả mỗi ván được ghi vào `round_results.score` (đã bao gồm mọi thưởng/phạt), sau đó cộng dồn vào `session_totals`.
 
 ## Cấu hình (gameConfigs)
 
@@ -94,10 +94,13 @@ với mỗi { chatterId, victimId, heo }:
 ## Ghi chú implement
 
 - `computedScoresHelper` trả về `Record<playerId, number>` — điểm **thay đổi** của ván này (chưa cộng `initialScore`; `initialScore` chỉ cộng khi hiển thị tổng).
+- `computeDenBaiLosses(victimHeo, gameConfig, playerCount)` — mức phạt mỗi nạn nhân khi **đền bài** (nhốt 2): `2 × |rankPoints[playerCount-1]| + heoPts(victim)`. Dùng chung giữa luồng ghi ván mới (`useMatchScoring`) và dialog sửa ván.
 - `buildPigCounts(playerIds, chatHeoList, activeNhot)` → tổng heo đỏ/đen mỗi player (dùng hiển thị biểu đồ/chip).
 - `reRanking(ranking, activeNhot)` trả `Map<playerId, rank>` để hiển thị thứ hạng sau nhốt.
 - `saveRound` (server): trong transaction, tính `hadKhap = any khapno>0`, `hadSanh = any sanhno>0`, `hadNhot = any nhotterId!=""`, ghi `rounds` + `round_results`, cộng dồn `session_totals`.
 - `deleteRound` (server): trừ ngược `score` khỏi `session_totals`, xoá `round_results` rồi `rounds`.
+- `updateLastRound` (server): chỉ sửa được ván gần nhất; cập nhật `round_results` + `rounds` (hadKhap/hadSanh/hadNhot/detail), chỉnh `session_totals` theo delta (`newScore - oldScore`) từng người.
+- `rematchSession` (server, "Chơi lại"): xoá toàn bộ `round_results`/`rounds`/`session_totals` của phiên, reset `sessions` về `active` + bỏ tạm dừng. Giữ nguyên players (tên, giáp), participants, cấu hình.
 
 ---
 

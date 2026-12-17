@@ -39,7 +39,7 @@ Full-stack: SSR React Router frontend + Express/Socket.IO backend + PostgreSQL.
 
 ## Architecture Rules
 
-- **Where logic lives** (do NOT put logic in `app/modules/**` — those files are empty stubs):
+- **Where logic lives**:
   - HTTP handling + DB writes → route loaders/actions in `app/routes/`.
   - Server logic → `app/lib/*.server.ts`.
   - Pure calculations (scoring math) → `app/helpers/` with colocated Vitest tests.

@@ -603,6 +603,20 @@ export function initSocketServer(httpServer: HttpServer) {
       },
     );
 
+    /**
+     * Chủ phòng bấm "Chơi lại" (action settings.tsx đã reset DB xong).
+     * Xác nhận socket đang là owner rồi broadcast `session:rematched`
+     * cho toàn bộ room — mọi thiết bị reset store về phiên đấu mới.
+     */
+    socket.on("session:rematch", async ({ sessionCode }) => {
+      const sessionDbId = await resolveSessionDbId(sessionCode);
+      if (!sessionDbId) return;
+      if (!(await assertOwner(sessionDbId))) return;
+
+      const room = sessionRoom(sessionCode);
+      io!.to(room).emit("session:rematched", { sessionCode });
+    });
+
     socket.on("disconnect", () => {
       console.log(`[Socket] Disconnected: ${socket.id}`);
     });

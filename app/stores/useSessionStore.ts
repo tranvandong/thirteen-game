@@ -131,6 +131,9 @@ interface SessionState {
   /** Cập nhật toàn bộ bảng điểm tổng */
   setTotals: (totals: SessionTotal[]) => void;
 
+  /** Xoá toàn bộ ván + điểm tổng (khi phiên được "Chơi lại"). */
+  resetRoundData: () => void;
+
   /** Gán / xoá nhân vật mà người tham gia hiện tại đã chọn */
   setMySelectedPlayer: (playerId: string | null) => void;
 
@@ -246,6 +249,13 @@ export const useSessionStore = create<SessionState>()(
           ),
 
         setTotals: (totals) => set({ totals }, false, "session/setTotals"),
+
+        resetRoundData: () =>
+          set(
+            { rounds: [], totals: [], currentRoundNo: 0 },
+            false,
+            "session/resetRoundData",
+          ),
 
         setMySelectedPlayer: (playerId) =>
           set(
