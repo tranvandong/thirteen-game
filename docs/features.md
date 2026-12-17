@@ -32,7 +32,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 - `loader()`: session + config + players từ code; redirect `/` nếu không tồn tại / `finished`.
 - `clientLoader()` (`hydrate`): re-check `finished`; `resolveParticipant()` qua `GET /api/sessions/{code}/devices/active?fingerprint=`; redirect `/join/{code}` nếu chưa có participant; đọc `localStorage` (`showBackground`, `textToSpeed`, `player-positions`); `useSessionStore.hydrate(loaderData)`.
 - `registerDevice()` (POST `/devices`), `markDeviceLeft()` (PATCH `/devices/leave`, `keepalive`).
-- Socket events: `onParticipantJoined` (revalidate danh sách), `onParticipantKicked` (toast + leave + navigate `/join`), `onSessionRematched` (reset `rounds`/`totals` trong store + revalidate + navigate `/match`).
+- Socket events: `onParticipantJoined` (revalidate danh sách), `onParticipantKicked` (toast + leave + navigate `/join`).
 - Header (logo, mã phòng, `ModeToggle`, nút rời). `Background` + bottom **tab 5 cột**: Xếp hạng(`/`), Lịch Sử(`/history`), FAB Ván Đấu(`/match`), Thống Kê(`/chart`), Cấu Hình(`/settings`). `<Toaster />` + `ThemeProvider`.
 
 ---
@@ -56,8 +56,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 - **Tham gia trực tiếp**: người chơi nhập tên là vào phòng ngay (không cần chủ phòng duyệt).
 - Toggle `showBackground` (`updateConfig`), `enableTTS`.
 - **Kết thúc phiên** (owner): `finish-session` (verify owner qua `playerDevices`+fingerprint) → `sessions.status = finished`.
-- **Chơi lại / rematch** (owner): `rematch-session` (verify owner qua fingerprint) → `rematchSession()` (`app/lib/round.server.ts`) xoá toàn bộ `rounds`/`round_results`/`session_totals`, giữ phòng/người chơi/nhân vật/cấu hình. Sau đó client emit `session:rematch` → Socket.IO server (owner-checked) broadcast `session:rematched` cho mọi thiết bị → layout reset store và điều hướng về `/match`.
-- `action` intents: `select-player`, `reset-player`, `update-players`, `finish-session`, `rematch-session`.
+- `action` intents: `select-player`, `reset-player`, `update-players`, `finish-session`.
 
 ---
 
@@ -73,7 +72,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 **File:** `app/routes/session.$sessionId/match.tsx`
 
 - Màn hình tính điểm chính. `loader()`: session + `playerTotals` + `getRoundMeta`.
-- `action()`: intents `save-round` (`saveRound`), `delete-round` (`deleteRound`), `edit-round` (`updateLastRound` — sửa ván gần nhất qua `EditLastRoundDialog`, đối sánh điểm cũ/mới để cập nhật `session_totals`; sau đó emit `round:update` → broadcast `round:updated`).
+- `action()`: intents `save-round` (`saveRound`), `delete-round` (`deleteRound`).
 - Logic trong `useMatchScoring({ sessionCode, loaderData })` → ranking, select order, computedScores, khap/sanh winners, nhot state, `handleSave`, `deleteRound`.
 - `<CircularTable3>`: bàn tròn 4 chỗ, tap chọn rank, hub giữa là nút lưu, toggle Khạp/Sảnh mỗi ghế, sound tap/success.
 - "Nhốt bài" → `NhotBaiDialog` + `NhotBaiResultCard`; "Chặt heo" → `ChatHeoDialog` + `ChatHeoListCard`.
@@ -121,7 +120,7 @@ Routes được định nghĩa trong `app/routes.ts` (React Router v7, `route()`
 
 ## Components đáng chú ý
 
-- `app/components/circular-table3.tsx` — bàn tròn 4 ghế (hub lưu, toggle khạp/sảnh, heat background).
+- `app/components/match/circular-table3.tsx` — bàn tròn 4 ghế (hub lưu, toggle khạp/sảnh, heat background). (Các bản `circular-table*.tsx`, `bage-heo.tsx` cũ hơn không dùng bởi `match.tsx`.)
 - `app/components/match/chatheo-dialog.tsx` (`ChatHeoDialog`), `nhotbai-dialog.tsx` (`NhotBaiDialog`), `NhotBaiResultCard.tsx`, `ChatHeoListCard.tsx` — form/dialog nhốt & chặt heo.
 - `app/components/session-qr-code.tsx` (`SessionQRCode`) — QR `${origin}/join/{code}` + copy/share.
 - `app/components/settings/move.tsx` (`Move`) — swap `orderNo`.

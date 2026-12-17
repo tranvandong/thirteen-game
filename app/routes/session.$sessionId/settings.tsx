@@ -68,9 +68,7 @@ import {
   kickParticipant,
   selectPlayer,
   deselectPlayer,
-  requestRematch,
 } from "~/lib/socket.client";
-import { rematchSession } from "~/lib/round.server";
 import { addToast } from "~/stores/useToastStore";
 import { GLASS_PANEL } from "~/lib/utils";
 
@@ -106,32 +104,6 @@ export async function loader({ params }: Route.LoaderArgs) {
   }));
 
   return { participantsWithPlayer, playerList };
-}
-
-/** Kiểm tra fingerprint của thiết bị có thuộc participant role owner không. */
-async function isOwnerFingerprint(
-  sessionId: string,
-  fingerprint: string,
-): Promise<boolean> {
-  const [playerDevice] = await db
-    .select({ participantId: playerDevices.participantId })
-    .from(playerDevices)
-    .where(
-      and(
-        eq(playerDevices.sessionId, sessionId),
-        eq(playerDevices.fingerprint, fingerprint),
-      ),
-    )
-    .limit(1);
-  if (!playerDevice) return false;
-
-  const [participant] = await db
-    .select({ role: participants.role })
-    .from(participants)
-    .where(eq(participants.id, playerDevice.participantId))
-    .limit(1);
-
-  return participant?.role === "owner";
 }
 
 // ---------------------------------------------------------------------------
@@ -197,15 +169,6 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true };
   }
 
-  if (intent === "rematch-session") {
-    const fingerprint = form.get("fingerprint") as string;
-    if (!fingerprint || !(await isOwnerFingerprint(session.id, fingerprint))) {
-      return { error: "not owner" };
-    }
-    await rematchSession(sessionCode);
-    return { ok: true, rematched: true };
-  }
-
   if (intent === "finish-session") {
     const fingerprint = form.get("fingerprint") as string;
     if (!fingerprint) {
@@ -255,7 +218,6 @@ export default function SettingsPage() {
 
   const navigate = useNavigate();
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
-  const [showRematchConfirm, setShowRematchConfirm] = useState(false);
 
   const session = useSession();
   const gameConfig = useGameConfig();
@@ -311,15 +273,6 @@ export default function SettingsPage() {
           // Bỏ chọn → xoá nhân vật đã lưu của thiết bị này.
           useSessionStore.getState().setMySelectedPlayer(null);
         }
-      }
-
-      // "Chơi lại": action đã xoá ván + điểm trong DB → nhờ Socket.IO
-      // server broadcast `session:rematched` cho mọi thiết bị (mỗi thiết bị
-      // tự reset store + quay lại màn Ván Đấu, xem layout.tsx).
-      if (intent === "rematch-session") {
-        setShowRematchConfirm(false);
-        if (session?.code) requestRematch(session.code);
-        return;
       }
 
       if (fetcher.data.finished) {
@@ -848,16 +801,7 @@ export default function SettingsPage() {
       {/* Kết thúc phiên (chỉ chủ phòng)                                     */}
       {/* ------------------------------------------------------------------ */}
       {isOwner && (
-        <div className="mt-2 mb-4 flex flex-col gap-3">
-          <button
-            onClick={() => setShowRematchConfirm(true)}
-            disabled={isBusy}
-            className="relative z-10 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-emerald-400/40 text-emerald-300 text-sm font-semibold hover:bg-emerald-400/10 transition-colors disabled:opacity-50"
-          >
-            <RotateCcw className="size-4" />
-            Chơi lại
-          </button>
-
+        <div className="mt-2 mb-4">
           {!showFinishConfirm ? (
             <button
               onClick={() => setShowFinishConfirm(true)}
@@ -994,40 +938,6 @@ export default function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog
-        open={showRematchConfirm}
-        onOpenChange={setShowRematchConfirm}
-      >
-        <AlertDialogContent className="rounded-[2rem] border-white/15 bg-[var(--felt-to)] text-white ring-1 ring-inset ring-white/10">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Chơi lại phiên này?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Toàn bộ ván đấu và điểm số sẽ bị xoá. Phòng, người tham gia,
-              nhân vật và cấu hình (kể cả giáp) được giữ nguyên. Hành động này
-              không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBusy}>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isBusy}
-              onClick={() => {
-                const fingerprint = localStorage.getItem("device_fingerprint");
-                fetcher.submit(
-                  { intent: "rematch-session", fingerprint },
-                  { method: "POST" },
-                );
-              }}
-            >
-              {isBusy ? (
-                <div className="size-4 rounded-full border-2 border-destructive-foreground/30 border-t-destructive-foreground animate-spin" />
-              ) : null}
-              Chơi lại
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog
         open={!!kickTarget}
