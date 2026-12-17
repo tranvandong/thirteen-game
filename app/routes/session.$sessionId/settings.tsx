@@ -28,6 +28,7 @@ import {
 import {
   Users,
   Settings,
+  IterationCw,
   RotateCcw,
   CheckCircle2,
   Pencil,
@@ -49,7 +50,8 @@ import {
   useSessionStore,
   type Player,
 } from "~/stores/useSessionStore";
-import { playerDevices, players, sessions } from "~/db/schema";
+import { gameConfigs, playerDevices, players, sessions } from "~/db/schema";
+import { insertSessionWithUniqueCode } from "~/helpers/session-code.helper";
 import { useEffect, useState } from "react";
 import {
   Field,
@@ -205,6 +207,108 @@ export async function action({ request, params }: Route.ActionArgs) {
     return { ok: true, finished: true };
   }
 
+  if (intent === "rematch-session") {
+    // Xác thực owner qua playerDevices + fingerprint (như finish-session)
+    const fingerprint = form.get("fingerprint") as string;
+    if (!fingerprint) {
+      return { error: "not found device" };
+    }
+    const [playerDevice] = await db
+      .select({ participantId: playerDevices.participantId })
+      .from(playerDevices)
+      .where(
+        and(
+          eq(playerDevices.sessionId, session.id),
+          eq(playerDevices.fingerprint, fingerprint),
+        ),
+      );
+    if (!playerDevice) {
+      return { error: "not found device in session" };
+    }
+    const [participant] = await db
+      .select({ role: participants.role })
+      .from(participants)
+      .where(eq(participants.id, playerDevice.participantId));
+    if (!participant || participant.role !== "owner") {
+      return { error: "not owner" };
+    }
+    // Chống race: phiên phải còn active khi bắt đầu rematch
+    if (session.status !== "active") {
+      return { error: "session not active" };
+    }
+
+    const result = await db.transaction(async (tx) => {
+      // 1. Kết thúc phiên cũ
+      await tx
+        .update(sessions)
+        .set({ status: "finished", updatedAt: new Date() })
+        .where(eq(sessions.id, session.id));
+
+      // 2. Tạo session mới với mã phòng mới
+      const newSession = await insertSessionWithUniqueCode(tx);
+
+      // 3. Participant owner mới (giữ nguyên tên chủ phòng cũ)
+      const [oldOwner] = await tx
+        .select()
+        .from(participants)
+        .where(eq(participants.id, playerDevice.participantId));
+      const [newOwner] = await tx
+        .insert(participants)
+        .values({
+          sessionId: newSession.id,
+          displayName: oldOwner?.displayName ?? "Chu Phong",
+          role: "owner",
+        })
+        .returning();
+      await tx
+        .update(sessions)
+        .set({ ownerParticipantId: newOwner.id })
+        .where(eq(sessions.id, newSession.id));
+
+      // 4. Copy toàn bộ luật chơi sang session mới
+      const [oldConfig] = await tx
+        .select()
+        .from(gameConfigs)
+        .where(eq(gameConfigs.sessionId, session.id))
+        .limit(1);
+      if (oldConfig) {
+        const { id: _id, sessionId: _sessionId, ...configFields } = oldConfig;
+        await tx
+          .insert(gameConfigs)
+          .values({ sessionId: newSession.id, ...configFields });
+      }
+
+      // 5. Copy 4 players (tên, thứ tự chỗ ngồi, điểm khởi đầu giữ nguyên)
+      const oldPlayers = await tx
+        .select()
+        .from(players)
+        .where(eq(players.sessionId, session.id))
+        .orderBy(players.orderNo);
+      if (oldPlayers.length > 0) {
+        await tx.insert(players).values(
+          oldPlayers.map((p) => ({
+            sessionId: newSession.id,
+            name: p.name,
+            orderNo: p.orderNo,
+            initialScore: p.initialScore,
+          })),
+        );
+      }
+
+      // 6. Thiết bị của người bấm rematch vào thẳng phiên mới
+      await tx.insert(playerDevices).values({
+        sessionId: newSession.id,
+        participantId: newOwner.id,
+        fingerprint,
+        platform: "anonymous",
+      });
+
+      return { sessionCode: newSession.code };
+    });
+
+    return { ok: true, sessionCode: result.sessionCode };
+  }
+
   return { ok: false };
 }
 
@@ -218,6 +322,7 @@ export default function SettingsPage() {
 
   const navigate = useNavigate();
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
+  const [showRematchConfirm, setShowRematchConfirm] = useState(false);
 
   const session = useSession();
   const gameConfig = useGameConfig();
@@ -279,6 +384,15 @@ export default function SettingsPage() {
         navigate("/");
         return;
       }
+      if (intent === "rematch-session" && fetcher.data.sessionCode) {
+        addToast({
+          title: "Đã tạo phòng mới",
+          variant: "default",
+          duration: 2000,
+        });
+        navigate(`/session/${fetcher.data.sessionCode}`);
+        return;
+      }
       if (intent === "select-player") {
         addToast({
           title: "Đã chọn nhân vật",
@@ -293,6 +407,7 @@ export default function SettingsPage() {
         });
       }
       setShowFinishConfirm(false);
+      setShowRematchConfirm(false);
       setNameDialogOpen(false);
       setArmorDialogOpen(false);
       setSelectionLoadingPlayerId(null);
@@ -317,6 +432,8 @@ export default function SettingsPage() {
   const isBusy = fetcher.state !== "idle";
   const isFinishing =
     isBusy && (fetcher.formData?.get("intent") as string) === "finish-session";
+  const isRematching =
+    isBusy && (fetcher.formData?.get("intent") as string) === "rematch-session";
 
   const [pushTestStatus, setPushTestStatus] = useState<string | null>(null);
   const handleTestPush = async () => {
@@ -438,6 +555,14 @@ export default function SettingsPage() {
     const fingerprint = localStorage.getItem("device_fingerprint");
     fetcher.submit(
       { intent: "finish-session", fingerprint },
+      { method: "POST" },
+    );
+  };
+
+  const handleRematch = () => {
+    const fingerprint = localStorage.getItem("device_fingerprint");
+    fetcher.submit(
+      { intent: "rematch-session", fingerprint },
       { method: "POST" },
     );
   };
@@ -801,16 +926,58 @@ export default function SettingsPage() {
       {/* Kết thúc phiên (chỉ chủ phòng)                                     */}
       {/* ------------------------------------------------------------------ */}
       {isOwner && (
-        <div className="mt-2 mb-4">
-          {!showFinishConfirm ? (
-            <button
-              onClick={() => setShowFinishConfirm(true)}
-              disabled={isBusy}
-              className="relative z-10 opacity-75 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/5 transition-colors disabled:opacity-50"
-            >
-              <LogOut className="size-4" />
-              Kết thúc phiên chơi
-            </button>
+        <div className="mt-2 mb-4 flex flex-col gap-2">
+          {showRematchConfirm ? (
+            <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 flex flex-col gap-3">
+              <p className="text-sm font-semibold text-emerald-300 text-center">
+                Bắt đầu ván mới?
+              </p>
+              <p className="text-xs text-white/60 text-center leading-5">
+                Phiên hiện tại sẽ kết thúc. Phòng mới giữ nguyên 4 người chơi
+                và toàn bộ luật chơi; mã phòng mới sẽ khác mã cũ. Người chơi
+                khác vào lại phòng mới bằng QR / mã phòng.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setShowRematchConfirm(false)}
+                  disabled={isBusy}
+                  className="flex-1 h-10 rounded-xl border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+                >
+                  Huỷ
+                </button>
+                <button
+                  onClick={handleRematch}
+                  disabled={isBusy}
+                  className="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isRematching ? (
+                    <div className="size-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  ) : (
+                    <IterationCw className="size-4" />
+                  )}
+                  Chơi lại
+                </button>
+              </div>
+            </div>
+          ) : !showFinishConfirm ? (
+            <>
+              <button
+                onClick={() => setShowRematchConfirm(true)}
+                disabled={isBusy}
+                className="relative z-10 opacity-75 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-emerald-400/40 text-emerald-300 text-sm font-semibold hover:bg-emerald-400/5 transition-colors disabled:opacity-50"
+              >
+                <IterationCw className="size-4" />
+                Chơi lại
+              </button>
+              <button
+                onClick={() => setShowFinishConfirm(true)}
+                disabled={isBusy}
+                className="relative z-10 opacity-75 w-full flex items-center justify-center gap-2 h-11 rounded-2xl border border-destructive/40 text-destructive text-sm font-semibold hover:bg-destructive/5 transition-colors disabled:opacity-50"
+              >
+                <LogOut className="size-4" />
+                Kết thúc phiên chơi
+              </button>
+            </>
           ) : (
             <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 flex flex-col gap-3">
               <p className="text-sm font-semibold text-red-300 text-center">
