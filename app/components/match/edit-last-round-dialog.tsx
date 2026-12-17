@@ -723,14 +723,6 @@ export function EditLastRoundDialog({
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-4 pb-2">
-            {!state.legacyOffsets && (
-              <div className="mb-3 rounded-2xl border border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-xs leading-5 text-amber-100/85">
-                Ván này được lưu trước khi có tính năng sửa chi tiết. Bạn vẫn
-                sửa được thứ hạng, khạp, sảnh; phần chặt heo và nhốt sẽ giữ
-                nguyên như cũ.
-              </div>
-            )}
-
             {/* ── 4 card theo thứ hạng (kéo thả đổi hạng từ tay nắm) ── */}
             <DndContext
               sensors={sensors}
@@ -1015,7 +1007,7 @@ export function EditLastRoundDialog({
 
             {/* ── Section Chặt heo ── */}
             <section className="mt-4 rounded-3xl border border-white/10 bg-black/25 p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-400 ring-1 ring-red-400/25">
                     <Scissors className="size-4" />
@@ -1023,9 +1015,6 @@ export function EditLastRoundDialog({
                   <div>
                     <p className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                       Chặt heo
-                    </p>
-                    <p className="text-[10px] font-semibold text-white/45">
-                      Sửa số heo hoặc xoá lượt
                     </p>
                   </div>
                 </div>
@@ -1043,8 +1032,8 @@ export function EditLastRoundDialog({
                 )}
               </div>
 
-              {state.legacyOffsets ? (
-                <div className="flex flex-col gap-1.5">
+              {state.legacyOffsets ? ( 
+                <div className="mt-3 flex flex-col gap-1.5">
                   {lastRound.results
                     .filter((r) => r.redPigNo !== 0 || r.blackPigNo !== 0)
                     .map((r) => (
@@ -1092,12 +1081,7 @@ export function EditLastRoundDialog({
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {state.chatHeoList.length === 0 && (
-                    <p className="text-xs italic text-white/45">
-                      Chưa có lượt chặt heo nào — bấm "Thêm lượt" để thêm.
-                    </p>
-                  )}
+                <div className="mt-3 flex flex-col gap-2">
                   {state.chatHeoList.map((c) => (
                     <div
                       key={c.id}
