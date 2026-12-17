@@ -39,9 +39,18 @@ import {
 } from "lucide-react";
 import { getOrCreateFingerprint } from "~/helpers/fingerprint.helper";
 import { playerDevices } from "~/db/schema";
-import { insertSessionWithUniqueCode } from "~/helpers/session-code.helper";
 
 // ── Helpers ──────────────────────────────────────────────────
+
+/** Tạo mã phòng ngẫu nhiên dạng XXXX-XXXX */
+function generateSessionCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const part = () =>
+    Array.from({ length: 4 }, () =>
+      chars.charAt(Math.floor(Math.random() * chars.length)),
+    ).join("");
+  return `${part()}-${part()}`;
+}
 
 /** Parse số nguyên từ FormData, fallback về giá trị mặc định nếu không hợp lệ */
 function parseIntField(data: FormData, key: string, fallback: number): number {
@@ -99,7 +108,24 @@ export async function action({ request }: Route.ActionArgs) {
   try {
     const result = await db.transaction(async (tx) => {
       // 2a. Tạo session với mã phòng duy nhất
-      const session = await insertSessionWithUniqueCode(tx);
+      let sessionCode = generateSessionCode();
+      // Đảm bảo code chưa tồn tại (cực kỳ hiếm xảy ra)
+      const existing = await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(eq(sessions.code, sessionCode))
+        .limit(1);
+      if (existing.length > 0) {
+        sessionCode = generateSessionCode();
+      }
+
+      const [session] = await tx
+        .insert(sessions)
+        .values({
+          code: sessionCode,
+          status: "active",
+        })
+        .returning();
 
       // 2b. Tạo participant cho chủ phòng (role = "owner")
       const [owner] = await tx
