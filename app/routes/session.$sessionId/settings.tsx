@@ -38,6 +38,11 @@ import {
   Megaphone,
   Move,
   Loader2,
+  Armchair,
+  ArrowUp,
+  ArrowRight,
+  ArrowDown,
+  ArrowLeft,
 } from "lucide-react";
 import { SessionQRCode } from "~/components/session-qr-code";
 import { PushNotificationsCard } from "~/components/push-notifications";
@@ -232,6 +237,23 @@ export async function action({ request, params }: Route.ActionArgs) {
 // Component
 // ---------------------------------------------------------------------------
 const postion = ["Trên", "Phải", "Dưới", "Trái"];
+
+const SEAT_ARROWS = [ArrowUp, ArrowRight, ArrowDown, ArrowLeft];
+
+/** Badge vị trí chỗ ngồi dùng trong dialog Sửa tên / Thêm giáp. */
+function SeatBadge({ orderNo }: { orderNo: number }) {
+  const idx = (orderNo - 1 + postion.length) % postion.length;
+  const Arrow = SEAT_ARROWS[idx];
+  return (
+    <div className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-black/30 ring-1 ring-inset ring-amber-300/25">
+      <Arrow className="size-4 text-amber-300" />
+      <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300/80">
+        {postion[idx]}
+      </span>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { participantsWithPlayer, playerList } =
     useLoaderData<typeof loader>();
@@ -349,6 +371,8 @@ export default function SettingsPage() {
       .filter((p) => p.id !== currentParticipant?.id && p.selectedPlayerId)
       .map((p) => p.selectedPlayerId as string),
   );
+
+  const playersBySeat = [...players].sort((a, b) => a.orderNo - b.orderNo);
 
   const isBusy = fetcher.state !== "idle";
   const isFinishing =
@@ -609,42 +633,47 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white">
             <div className="flex items-center justify-center size-8 rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
-              <Settings className="size-4" />
+              <Armchair className="size-4" />
             </div>
             Vị trí chỗ ngồi
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <DiamondTable
-            players={players}
-            myPlayerId={mySelectedPlayerId}
-            onMoveSeat={handleMoveSeat}
-            onSelectPlayer={handleSelectPlayer}
-            takenPlayerIds={takenPlayerIds}
-            loadingPlayerId={selectionLoadingPlayerId}
-            className="max-w-70"
-          />
+          {/* Khu bàn felt — tách khu chỉnh chỗ ngồi khỏi card glass */}
+          <div className="rounded-[2rem] bg-[radial-gradient(130%_100%_at_50%_0%,var(--felt-from),var(--felt-mid),var(--felt-to))] p-4 ring-1 ring-inset ring-white/10 shadow-xl shadow-black/40">
+            <DiamondTable
+              players={players}
+              myPlayerId={mySelectedPlayerId}
+              onMoveSeat={handleMoveSeat}
+              onSelectPlayer={handleSelectPlayer}
+              takenPlayerIds={takenPlayerIds}
+              loadingPlayerId={selectionLoadingPlayerId}
+              className="max-w-70"
+            />
+          </div>
 
           {isOwner && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
                 onClick={openNameDialog}
-                className="gap-1"
+                className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/20"
               >
-                <Pencil className="size-3.5" />
+                <span className="flex size-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
+                  <Pencil className="size-3" />
+                </span>
                 Sửa tên
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={openArmorDialog}
-                className="gap-1"
+                className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 text-sm font-semibold text-white transition-colors hover:bg-white/20"
               >
-                <Shield className="size-3.5" />
+                <span className="flex size-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
+                  <Shield className="size-3" />
+                </span>
                 Thêm giáp
-              </Button>
+              </button>
             </div>
           )}
         </CardContent>
@@ -956,23 +985,30 @@ export default function SettingsPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto">
-            {players.map((player) => (
-              <div key={player.id} className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-white/60">
-                  {postion[player.orderNo - 1]} - {player.name}
-                </label>
-                <input
-                  type="text"
-                  value={nameDrafts[player.id] ?? player.name}
-                  maxLength={100}
-                  onChange={(e) =>
-                    setNameDrafts((prev) => ({
-                      ...prev,
-                      [player.id]: e.target.value,
-                    }))
-                  }
-                  className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
-                />
+            {playersBySeat.map((player) => (
+              <div
+                key={player.id}
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5"
+              >
+                <SeatBadge orderNo={player.orderNo} />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-white/50">
+                    {player.name}
+                  </label>
+                  <input
+                    type="text"
+                    value={nameDrafts[player.id] ?? player.name}
+                    maxLength={100}
+                    placeholder={player.name}
+                    onChange={(e) =>
+                      setNameDrafts((prev) => ({
+                        ...prev,
+                        [player.id]: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -998,27 +1034,36 @@ export default function SettingsPage() {
           <DialogHeader>
             <DialogTitle className="text-white">Chỉnh sửa giáp</DialogTitle>
             <DialogDescription className="text-white/60">
-              Thêm hoặc sửa điểm giáp (điểm ban đầu) cho từng nhân vật. Thay đổi
-              sẽ được lưu cho tất cả người chơi.
+              Giáp = điểm ban đầu của nhân vật. Thứ tự theo chỗ ngồi: Trên →
+              Phải → Dưới → Trái. Thay đổi sẽ được lưu cho tất cả người chơi.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto">
-            {players.map((player) => (
-              <div key={player.id} className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-white/60">
-                  {postion[player.orderNo - 1]} - {player.name}
-                </label>
-                <input
-                  type="number"
-                  value={armorDrafts[player.id] ?? String(player.initialScore ?? 0)}
-                  onChange={(e) =>
-                    setArmorDrafts((prev) => ({
-                      ...prev,
-                      [player.id]: e.target.value,
-                    }))
-                  }
-                  className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
-                />
+            {playersBySeat.map((player) => (
+              <div
+                key={player.id}
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5"
+              >
+                <SeatBadge orderNo={player.orderNo} />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-white/50">
+                    {player.name}
+                  </label>
+                  <div className="relative">
+                    <Shield className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-amber-300/70" />
+                    <input
+                      type="number"
+                      value={armorDrafts[player.id] ?? String(player.initialScore ?? 0)}
+                      onChange={(e) =>
+                        setArmorDrafts((prev) => ({
+                          ...prev,
+                          [player.id]: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-black/25 pl-9 pr-3 py-2 text-sm text-right text-white focus:outline-none focus:ring-2 focus:ring-amber-300/40"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>

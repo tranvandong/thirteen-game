@@ -166,7 +166,8 @@ export function DiamondTable({
                 }
               }}
               className={[
-                "flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-3 py-3 text-center shadow-sm transition-colors bg-white/[0.05]",
+                "flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-3 py-3 text-center transition-colors bg-white/[0.05]",
+                interactive ? "backdrop-blur-sm shadow-lg shadow-black/20" : "shadow-sm",
                 isTaken
                   ? "cursor-not-allowed border-white/10 bg-white/10 opacity-60"
                   : isMe
@@ -195,6 +196,11 @@ export function DiamondTable({
               <span className="w-full truncate text-sm font-semibold leading-tight text-white">
                 {p.name}
               </span>
+              {interactive && (
+                <span className="rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300/90 ring-1 ring-inset ring-amber-300/25">
+                  {seatLabel}
+                </span>
+              )}
               {showScore && score !== undefined && (
                 <span
                   className={[
