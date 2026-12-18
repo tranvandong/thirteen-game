@@ -51,7 +51,7 @@ import {
 } from "~/stores/useSessionStore";
 import { playerDevices, players, sessions } from "~/db/schema";
 import { rematchSession } from "~/lib/round.server";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Field,
   FieldContent,
@@ -262,40 +262,42 @@ export default function SettingsPage() {
   const [selectionLoadingPlayerId, setSelectionLoadingPlayerId] = useState<string | null>(null);
   const [kickLoadingParticipantId, setKickLoadingParticipantId] = useState<string | null>(null);
 
-  const fetcher = useFetcher();
+  type FetcherData = { ok?: boolean; rematch?: boolean; finished?: boolean };
+  const fetcher = useFetcher<FetcherData>();
   const seatFetcher = useFetcher();
+
+  // Trong React Router 7, `fetcher.formData` bị xoá (undefined) ngay khi
+  // fetcher quay về trạng thái "idle" sau khi submit xong. Vì vậy ghi lại
+  // intent tại thời điểm submit để effect bên dưới vẫn biết được vừa submit gì.
+  const lastSubmitRef = useRef<{
+    intent: string;
+    participantId?: string;
+    playerId?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (fetcher.state === "idle" && fetcher.data?.ok) {
-      const formData = fetcher.formData;
-      if (!formData) return;
-
-      const intent = formData.get("intent") as string | null;
+      const last = lastSubmitRef.current;
+      if (!last) return;
+      lastSubmitRef.current = null;
+      const { intent, participantId, playerId } = last;
 
       // Sau khi action ghi DB xong → báo Socket.IO server broadcast
       // thông báo chọn/bỏ chọn nhân vật cho toàn bộ room (authoritative).
       if (session?.code) {
-        if (intent === "select-player") {
-          const participantId = formData.get("participantId") as string;
-          const playerId = formData.get("playerId") as string;
-          if (participantId && playerId) {
-            selectPlayer(session.code, participantId, playerId);
-            // Lưu nhân vật đã chọn của thiết bị này (dùng để push
-            // notification biến động điểm / thứ hạng sau mỗi ván).
-            useSessionStore.getState().setMySelectedPlayer(playerId);
-          }
-        } else if (intent === "reset-player") {
-          const participantId = formData.get("participantId") as string;
-          const playerId = formData.get("playerId") as string;
-          if (participantId && playerId) {
-            deselectPlayer(session.code, participantId, playerId);
-          }
+        if (intent === "select-player" && participantId && playerId) {
+          selectPlayer(session.code, participantId, playerId);
+          // Lưu nhân vật đã chọn của thiết bị này (dùng để push
+          // notification biến động điểm / thứ hạng sau mỗi ván).
+          useSessionStore.getState().setMySelectedPlayer(playerId);
+        } else if (intent === "reset-player" && participantId) {
+          deselectPlayer(session.code, participantId, playerId ?? "");
           // Bỏ chọn → xoá nhân vật đã lưu của thiết bị này.
           useSessionStore.getState().setMySelectedPlayer(null);
         }
       }
 
-      if (fetcher.data.rematch) {
+      if (fetcher.data?.rematch) {
         // DB đã reset (action) → báo Socket.IO server broadcast cho cả room
         // để mọi thiết bị chơi lại ván mới.
         if (session?.code) requestRematch(session.code);
@@ -309,7 +311,7 @@ export default function SettingsPage() {
         return;
       }
 
-      if (fetcher.data.finished) {
+      if (fetcher.data?.finished) {
         navigate("/");
         return;
       }
@@ -378,6 +380,11 @@ export default function SettingsPage() {
   const handleSelectPlayer = (playerId: string) => {
     if (mySelectedPlayerId || !currentParticipant) return;
     setSelectionLoadingPlayerId(playerId);
+    lastSubmitRef.current = {
+      intent: "select-player",
+      participantId: currentParticipant.id,
+      playerId,
+    };
     fetcher.submit(
       {
         intent: "select-player",
@@ -393,6 +400,11 @@ export default function SettingsPage() {
     playerId?: string | null,
   ) => {
     setSelectionLoadingPlayerId(playerId ?? null);
+    lastSubmitRef.current = {
+      intent: "reset-player",
+      participantId,
+      playerId: playerId ?? "",
+    };
     fetcher.submit(
       { intent: "reset-player", participantId, playerId: playerId ?? "" },
       { method: "POST" },
@@ -441,6 +453,7 @@ export default function SettingsPage() {
       orderNo: p.orderNo,
     }));
 
+    lastSubmitRef.current = { intent: "update-players" };
     fetcher.submit(
       { intent: "update-players", updates: JSON.stringify(updates) },
       { method: "POST" },
@@ -455,6 +468,7 @@ export default function SettingsPage() {
       orderNo: p.orderNo,
     }));
 
+    lastSubmitRef.current = { intent: "update-players" };
     fetcher.submit(
       { intent: "update-players", updates: JSON.stringify(updates) },
       { method: "POST" },
@@ -470,6 +484,7 @@ export default function SettingsPage() {
 
   const handleFinishSession = () => {
     const fingerprint = localStorage.getItem("device_fingerprint");
+    lastSubmitRef.current = { intent: "finish-session" };
     fetcher.submit(
       { intent: "finish-session", fingerprint },
       { method: "POST" },
@@ -478,6 +493,7 @@ export default function SettingsPage() {
 
   const handleRematch = () => {
     const fingerprint = localStorage.getItem("device_fingerprint");
+    lastSubmitRef.current = { intent: "rematch-session" };
     fetcher.submit(
       { intent: "rematch-session", fingerprint },
       { method: "POST" },
