@@ -15,14 +15,19 @@ process.on("unhandledRejection", (reason) => {
 });
 
 const app = express();
-app.use(express.static("build/client"));
 
-app.all(
-  "/{*splat}",
-  createRequestHandler({
-    build: () => import("../build/server/index.js"),
-  }),
-);
+if (env.NODE_ENV === "production") {
+  // Production: Express serve bản build React Router (SSR).
+  app.use(express.static("build/client"));
+  app.all(
+    "/{*splat}",
+    createRequestHandler({
+      build: () => import("../build/server/index.js"),
+    }),
+  );
+}
+// Development: SSR + /api routes do Vite dev server (:5173) đảm nhận,
+// Express (:3000) chỉ chạy Socket.IO bên dưới.
 
 const httpServer = createServer(app);
 

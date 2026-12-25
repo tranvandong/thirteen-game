@@ -10,14 +10,12 @@ export default defineConfig({
   server: {
     proxy: {
       "/socket.io": {
-        target: "http://localhost:3000", // port backend của bạn
+        target: "http://localhost:3000", // Express/Socket.IO server
         ws: true, // bắt buộc cho WebSocket
         changeOrigin: true,
       },
-       "/api": {
-        target: "http://localhost:3000",
-        // changeOrigin: true,
-      },
+      // Lưu ý: KHÔNG proxy "/api" — các route /api là React Router
+      // resource routes, Vite dev server tự xử lý trực tiếp.
     },
   },
 });
